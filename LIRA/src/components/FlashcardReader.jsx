@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as SDK from 'microsoft-cognitiveservices-speech-sdk';
-import { getSession } from '../utils/session';
+import { getSession, SESSION_END_EVENT } from '../utils/session';
 import { isInactivityPaused } from '../utils/inactivityPause';
 import { readingWords, normalizedWord, readingProgress } from '../utils/readingTracking';
 
@@ -13,19 +13,15 @@ export default function FlashcardReader({ text, language }) {
   const [incorrectWords, setIncorrectWords] = useState(new Set());
   const [status, setStatus] = useState('Tap the microphone to read aloud.');
   const recognizerRef = useRef(null);
+  const tokenRequestRef = useRef(null);
   const requestRef = useRef(0);
   const committedRef = useRef({ count: 0, incorrectWords: new Set() });
   const words = useMemo(() => readingWords(text), [text]);
 
-  useEffect(() => () => {
-    requestRef.current += 1;
-    const recognizer = recognizerRef.current;
-    recognizerRef.current = null;
-    if (recognizer) recognizer.stopContinuousRecognitionAsync(() => recognizer.close(), () => recognizer.close());
-  }, []);
-
   const stop = (message = 'Microphone turned off. Tap the microphone to read again.') => {
     requestRef.current += 1;
+    tokenRequestRef.current?.abort();
+    tokenRequestRef.current = null;
     const recognizer = recognizerRef.current;
     recognizerRef.current = null;
     setListening(false);
@@ -33,6 +29,15 @@ export default function FlashcardReader({ text, language }) {
     setStatus(message);
     if (recognizer) recognizer.stopContinuousRecognitionAsync(() => recognizer.close(), () => recognizer.close());
   };
+
+  useEffect(() => {
+    const stopForSessionEnd = () => stop('You have been logged out.');
+    window.addEventListener(SESSION_END_EVENT, stopForSessionEnd);
+    return () => {
+      window.removeEventListener(SESSION_END_EVENT, stopForSessionEnd);
+      stop();
+    };
+  }, []);
 
   const start = async () => {
     const request = ++requestRef.current;
@@ -57,10 +62,17 @@ export default function FlashcardReader({ text, language }) {
       return nextCount;
     };
     try {
+      const controller = new AbortController();
+      tokenRequestRef.current = controller;
       const response = await fetch(`${API_URL}/api/speech/token`, {
         method: 'POST',
-        headers: { 'X-Learner-Id': getSession()?.user?.id || '' },
+        headers: {
+          'X-Learner-Id': getSession()?.user?.id || '',
+          Authorization: `Bearer ${getSession()?.token || ''}`,
+        },
+        signal: controller.signal,
       });
+      if (tokenRequestRef.current === controller) tokenRequestRef.current = null;
       const credentials = await response.json();
       if (!response.ok) throw new Error(credentials.message || 'Could not start speech recognition.');
       if (request !== requestRef.current) return;
@@ -110,7 +122,9 @@ export default function FlashcardReader({ text, language }) {
         if (recognizerRef.current === recognizer) stop(String(error || 'Could not start the reading helper.'));
       });
     } catch (error) {
+      if (tokenRequestRef.current?.signal.aborted) tokenRequestRef.current = null;
       if (request !== requestRef.current) return;
+      tokenRequestRef.current = null;
       stop(error?.name === 'NotAllowedError'
         ? 'Microphone access is blocked. Allow it in your browser, then try again.'
         : error.message || 'Could not start the reading helper.');

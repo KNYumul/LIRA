@@ -1,4 +1,7 @@
 let memorySession = null;
+// Speech SDK connections are long-lived WebSockets. Components that own one
+// listen for this event so a logout closes it before navigation/unmounting.
+export const SESSION_END_EVENT = "lira:session-ended";
 
 function getStorage(name) {
   try {
@@ -66,6 +69,7 @@ export function clearSession() {
 // `keepalive` lets the request finish if navigation follows right away.
 export function endSession() {
   const token = getSession()?.token;
+  window.dispatchEvent(new Event(SESSION_END_EVENT));
   clearSession();
   if (!token) return;
 

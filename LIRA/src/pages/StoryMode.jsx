@@ -5,7 +5,7 @@ import * as SpeechSDK from 'microsoft-cognitiveservices-speech-sdk';
 import './StoryMode.css';
 import CompletionScreen from '../components/CompletionScreen';
 import CompletionScreenNormal from '../components/CompletionScreenNormal';
-import { getSession } from '../utils/session';
+import { getSession, SESSION_END_EVENT } from '../utils/session';
 import { INACTIVITY_PAUSE_EVENT, isInactivityPaused } from '../utils/inactivityPause';
 import { liraAlert } from '../utils/alerts';
 import { readingWords, normalizedWord, readingProgress } from '../utils/readingTracking';
@@ -684,6 +684,7 @@ function StoryMode({ onExit }) {
   const [carouselDirection, setCarouselDirection] = useState('next');
   const recordingRef = useRef(new ReadingRecorder());
   const recognizerRef = useRef(null);
+  const tokenRequestRef = useRef(null);
   const committedReadingRef = useRef({ count: 0, incorrectWords: new Set() });
   const listeningRequestRef = useRef(0);
   const pageTransitionRef = useRef(null);
@@ -797,6 +798,8 @@ function StoryMode({ onExit }) {
   const stopListening = () => {
     recordingRef.current.stop();
     listeningRequestRef.current += 1;
+    tokenRequestRef.current?.abort();
+    tokenRequestRef.current = null;
     const recognizer = recognizerRef.current;
     recognizerRef.current = null;
     setIsListening(false);
@@ -808,6 +811,15 @@ function StoryMode({ onExit }) {
       );
     }
   };
+
+  useEffect(() => {
+    const stopForSessionEnd = () => {
+      stopListening();
+      setSpeechStatus('You have been logged out.');
+    };
+    window.addEventListener(SESSION_END_EVENT, stopForSessionEnd);
+    return () => window.removeEventListener(SESSION_END_EVENT, stopForSessionEnd);
+  }, []);
 
   useEffect(() => {
     const pauseMicrophone = () => {
@@ -853,10 +865,17 @@ function StoryMode({ onExit }) {
       if (!getSession()?.token) throw new Error('Please sign in again before recording your reading.');
       if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) throw new Error('Recording requires a supported browser and HTTPS (or localhost).');
       const learnerId = getSession()?.user?.id;
+      const controller = new AbortController();
+      tokenRequestRef.current = controller;
       const response = await fetch(`${API_URL}/api/speech/token`, {
         method: 'POST',
-        headers: { 'X-Learner-Id': learnerId || '' },
+        headers: {
+          'X-Learner-Id': learnerId || '',
+          Authorization: `Bearer ${getSession()?.token || ''}`,
+        },
+        signal: controller.signal,
       });
+      if (tokenRequestRef.current === controller) tokenRequestRef.current = null;
       const credentials = await response.json();
       if (!response.ok) throw new Error(credentials.message || 'Could not start speech recognition.');
 
@@ -959,6 +978,7 @@ function StoryMode({ onExit }) {
         }
       );
     } catch (error) {
+      if (tokenRequestRef.current?.signal.aborted) tokenRequestRef.current = null;
       if (request !== listeningRequestRef.current) return;
       recordingRef.current.stop();
       recognizerRef.current?.close();

@@ -1,13 +1,16 @@
 const express = require("express");
 const mongoose = require("mongoose");
 const Learner = require("../models/Learner");
+const { recordingSession } = require("../utils/recordingSession");
 
 const router = express.Router();
 
 router.post("/token", async (req, res) => {
   try {
     const learnerId = req.get("X-Learner-Id");
-    if (!mongoose.isValidObjectId(learnerId) || !(await Learner.exists({ _id: learnerId }))) {
+    const session = await recordingSession(req, "student");
+    if (!session || !mongoose.isValidObjectId(learnerId) || String(session.userId) !== learnerId
+      || !(await Learner.exists({ _id: learnerId }))) {
       return res.status(401).json({ message: "Your learner account could not be verified." });
     }
 
