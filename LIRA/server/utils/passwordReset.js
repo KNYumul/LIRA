@@ -23,7 +23,6 @@ async function requestReset(email, deliver = deliverEmail, now = new Date()) {
   try {
     const url = new URL("/reset-password", process.env.CLIENT_URL || "http://localhost:5173");
     if (process.env.NODE_ENV === "production" && url.protocol !== "https:") throw new Error("HTTPS_CLIENT_URL_REQUIRED");
-    // Fragments are not sent to the web server or included in HTTP referrers.
     url.hash = new URLSearchParams({ token }).toString();
     const link = url.toString();
     await deliver({ from: process.env.SMTP_FROM, to: email, subject: "Reset your LIRA password",

@@ -4,7 +4,6 @@ const COOLDOWN_MS = 5 * 60 * 1000;
 const attempts = new Map();
 
 function loginKey(req, accountType) {
-  // Lock the login portal for this client, even if it switches to another account.
   return `${accountType}:${req.ip}`;
 }
 

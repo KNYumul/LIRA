@@ -272,7 +272,6 @@ async function deliverEmail(message) {
 async function sendVerification(teacher, deliver = deliverEmail, now = new Date()) {
   const token = crypto.randomBytes(32).toString("hex");
   const tokenHash = digest(token);
-  // Atomic reservation prevents simultaneous resends from bypassing the limits.
   const reserved = await Teacher.findOneAndUpdate({
     _id: teacher._id, email: teacher.email, active: false, activationPending: true,
     $and: [

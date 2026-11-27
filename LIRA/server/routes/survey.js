@@ -14,7 +14,6 @@ router.post('/', async (req, res) => {
     if (!Array.isArray(answers) || answers.length !== 10 || answers.some((v) => !Number.isInteger(v) || v < 1 || v > 5)) {
       return res.status(400).json({ message: 'Answer all 10 questions with a rating from 1 to 5.' });
     }
-    // One response per learner; retries replace the response instead of inflating totals.
     await SurveyResponse.findOneAndUpdate({ learnerId: session.userId }, { $set: { answers } }, { upsert: true, runValidators: true });
     res.json({ message: 'Survey submitted.' });
   } catch {
@@ -29,8 +28,6 @@ router.get('/', async (req, res) => {
     const responses = await SurveyResponse.find().sort({ updatedAt: -1 }).populate({ path: 'learnerId', select: 'lastName firstName section sectionId', populate: { path: 'sectionId', select: 'name' } }).lean();
     res.json(responses.map((response) => ({
       id: response._id,
-      // SUS reports are anonymized. A fixed mask avoids exposing or displaying
-      // encrypted learner names in the admin interface.
       name: '********',
       section: response.learnerId?.sectionId?.name || response.learnerId?.section || 'Unavailable',
       answers: response.answers,

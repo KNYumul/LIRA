@@ -27,15 +27,11 @@ router.get("/session", async (req, res) => {
   }
 });
 
-// A client-side storage clear alone can be undone by browser history or a
-// restored page. Revoke the presented token so it cannot authenticate again.
 router.post("/logout", async (req, res) => {
   res.set("Cache-Control", "no-store");
   try {
     await revokeSession(req);
   } catch {
-    // Logout is still successful from the client's perspective; do not expose
-    // whether a token existed or is already expired.
   }
   return res.status(204).end();
 });
@@ -159,8 +155,6 @@ router.get("/google/callback", async (req, res) => {
         passwordHash: await hashPassword(randomCode())
       });
     } else {
-      // Google has verified ownership; only pending activation may be completed.
-      // Keep accounts explicitly disabled by an administrator blocked.
       teacher = await Teacher.findOneAndUpdate({
         _id: teacher._id, email,
         $or: [{ active: true }, { activationPending: true }],

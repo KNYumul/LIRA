@@ -10,7 +10,6 @@ const { lrnLookup } = require("../utils/learnerEncryption");
 const { issueSession, revokeUserSessions } = require("../utils/recordingSession");
 const router = express.Router();
 
-// AI Recommended Actions
 function responseText(response) {
   if (typeof response.output_text === "string") return response.output_text;
   return (response.output || [])
@@ -110,10 +109,6 @@ function duplicateKeyFields(error) {
   return Object.keys(error?.keyPattern || error?.keyValue || {});
 }
 
-// A learner account is usable only while its section is assigned to an active
-// teacher.  This also covers a teacher that an admin archived without
-// transferring their sections: soft-deleted sections are excluded by the
-// model's default query scope.
 async function hasActiveTeacherAssignment(learner) {
   const section = learner.sectionId
     ? await Section.findById(learner.sectionId)
@@ -194,8 +189,6 @@ router.get("/", async (req, res) => {
     const teacher = await currentTeacher(req, res);
     if (!teacher) return;
     const archived = req.query.archived === "true";
-    // Include archived sections here. An archived learner must remain visible
-    // and manageable even when its original section has also been archived.
     const sectionIds = await Section.find({ teacherId: teacher._id })
       .setOptions({ withDeleted: true })
       .distinct("_id");
@@ -298,8 +291,6 @@ router.put("/:id", async (req, res) => {
     await learner.save();
     res.json(learner);
   } catch (error) {
-    // The database is the final authority here: another request can create
-    // the same LRN after validation but before this save completes.
     if (error.code === 11000) {
       return res.status(409).json({
         message: "That LRN is already assigned to a learner. Use a different LRN or restore the existing learner instead.",
@@ -382,9 +373,6 @@ router.delete("/:id/permanent", async (req, res) => {
     }).setOptions({ withDeleted: true });
     if (!learner) return res.status(404).json({ message: "Archived learner not found in your sections." });
 
-    // Archiving preserves the learner and their progress. Permanently deleting
-    // removes the learner account and every record owned by that account, so
-    // its LRN becomes available for a future roster upload.
     await Promise.all([
       StoryResult.deleteMany({ learnerId: learner._id }),
       SurveyResponse.deleteMany({ learnerId: learner._id }),
@@ -410,9 +398,6 @@ router.post("/login", async (req, res) => {
     let learner = await Learner.findOne({
       lrnLookup: lrnLookup(lrn)
     }).select("+lrnLookup");
-    // Some rosters predate the keyed lookup and store their LRN in plaintext.
-    // Use the native collection for that fallback so the model's encryption
-    // setter does not transform the legacy LRN query value.
     if (!learner) {
       learner = await Learner.collection.findOne({
         lrn,

@@ -47,8 +47,6 @@ router.get("/", async (req, res) => {
   }
 });
 
-// Allow a signed-in teacher to update their own dashboard profile.
-// This route must stay above /:id so "profile" is not treated as an id.
 router.put("/profile", async (req, res) => {
   try {
     const teacherId = req.get("X-Teacher-Id");
@@ -89,9 +87,6 @@ router.put("/profile", async (req, res) => {
   }
 });
 
-// Allow a signed-in teacher to replace their own password.
-// This route must stay above /:id so Express does not interpret
-// "change-password" as a teacher id.
 router.put("/change-password", async (req, res) => {
   try {
     const teacherId = req.get("X-Teacher-Id");
@@ -139,9 +134,6 @@ router.put("/change-password", async (req, res) => {
   }
 });
 
-// Re-authenticate a teacher before allowing a sensitive client-side action,
-// such as printing or downloading a section report.  Keep this above /:id so
-// Express does not treat "verify-password" as a teacher id.
 router.post("/verify-password", async (req, res) => {
   try {
     const teacherId = req.get("X-Teacher-Id");
@@ -181,7 +173,6 @@ router.put("/:id", async (req, res) => {
     const previous = await Teacher.findById(req.params.id);
     if (!previous) return res.status(404).json({ message: "Teacher not found." });
     const changes = { firstName, lastName, email: normalizedEmail, active, activationPending: false };
-    // An explicit admin status decision supersedes outstanding activation links.
     const unset = { verificationTokenHash: 1, verificationExpiresAt: 1 };
     if (previous.email !== normalizedEmail) {
       changes.emailVerified = false;
@@ -304,8 +295,6 @@ router.post("/signup", verificationRateLimit, async (req, res) => {
   }
 });
 
-// Persistent account limits are enforced in sendVerification; this bounds requests
-// from one IP as well. Reverse proxies must be configured explicitly by deployment.
 const verificationRequests = new Map();
 function verificationRateLimit(req, res, next) {
   const now = Date.now();

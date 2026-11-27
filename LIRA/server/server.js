@@ -17,7 +17,6 @@ const speechRoutes = require("./routes/speech");
 const app = express();
 
 app.use(cors());
-// Story cover images are resized in the browser and sent as data URLs.
 app.use("/api/story-results", express.json({ limit: "12mb" }));
 app.use(express.json({ limit: "3mb" }));
 
@@ -33,9 +32,6 @@ app.use("/api/speech", speechRoutes);
 app.use("/api/surveys", require("./routes/survey"));
 
 mongoose
-  // The Atlas URI does not include a database path, so use the driver's
-  // correctly-cased option. `dbname` is ignored and silently falls back to
-  // MongoDB's default `test` database.
   .connect(process.env.MONGO_URI, { dbName: "LIRA" })
   .then(async () => {
     await require("./utils/learnerIndexes")();

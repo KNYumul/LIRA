@@ -76,8 +76,6 @@ router.post("/", async (req, res) => {
       || submittedReadingWordCount < 0 || submittedReadingWordCount > storyWordCount)) {
       return res.status(400).json({ message: "Invalid number of words read." });
     }
-    // WPM reflects words actually read aloud. Omitted words are still retained
-    // as errors in readingWordStats and therefore reduce reading accuracy.
     const readingWordCount = readingDurationSeconds == null ? null : (submittedReadingWordCount ?? storyWordCount);
     const readingWpm = readingDurationSeconds == null
       ? null

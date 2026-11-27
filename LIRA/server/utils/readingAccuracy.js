@@ -1,5 +1,3 @@
-// Word statistics count story-word occurrences, including incorrect/skipped
-// occurrences in `retries`. Repeated words must count separately in the score.
 function calculateReadingAccuracy(pages, wordStats) {
   const occurrences = new Map();
   let total = 0;

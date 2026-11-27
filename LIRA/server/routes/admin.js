@@ -10,7 +10,6 @@ function publicAdmin(admin) {
   return { id: admin._id, firstName: admin.firstName, lastName: admin.lastName, email: admin.email, role: "admin" };
 }
 
-// Create an initial admin only with the secret stored in server/.env.
 router.post("/bootstrap", async (req, res) => {
   try {
     if (!process.env.ADMIN_SETUP_KEY || req.get("x-admin-setup-key") !== process.env.ADMIN_SETUP_KEY) {

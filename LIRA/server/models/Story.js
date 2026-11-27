@@ -21,7 +21,6 @@ const questionSchema = new mongoose.Schema(
 
 const storySchema = new mongoose.Schema(
   {
-    // Existing manually-added stories can omit this; uploads through the app always set it.
     teacherId: { type: mongoose.Schema.Types.ObjectId, ref: "Teacher", index: true },
     uploadedBy: { type: String, default: "Unknown teacher", trim: true },
     title: { type: String, required: true, trim: true },

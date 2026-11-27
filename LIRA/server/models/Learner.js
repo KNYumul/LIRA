@@ -43,7 +43,6 @@ const learnerSchema = new mongoose.Schema({
     trim: true
   },
 
-  // section remains during migration/login compatibility; sectionId is authoritative for ownership.
   sectionId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "Section",

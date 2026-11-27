@@ -5,7 +5,6 @@ const Learner = require("../models/Learner");
 
 const router = express.Router();
 
-// Student login only needs section names; teacher and ownership details stay private.
 router.get("/login-options", async (_req, res) => {
   try {
     const sections = await Section.find().select("name -_id").sort({ name: 1 });
@@ -66,7 +65,6 @@ router.delete("/:id", async (req, res) => {
     const section = await Section.findOne({ _id: req.params.id, teacherId: teacher._id });
     if (!section) return res.status(404).json({ message: "Section not found in your classes." });
 
-    // Include the section-name check for learner records created before sectionId was introduced.
     const hasLearners = await Learner.exists({
       $or: [{ sectionId: section._id }, { section: section.name }]
     }).collation({ locale: "en", strength: 2 });

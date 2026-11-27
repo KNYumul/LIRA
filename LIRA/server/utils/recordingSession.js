@@ -13,7 +13,6 @@ async function issueSession(userId, role) {
   const token = crypto.randomBytes(32).toString('hex');
   const values = { tokenHash: digest(token), userId, role, expiresAt: new Date(Date.now() + 86400000) };
   if (role === 'student') {
-    // A stable document ID makes replacement atomic, including concurrent logins.
     await Session.updateOne({ _id: userId }, { $set: values }, { upsert: true });
   } else {
     await Session.create(values);
@@ -26,7 +25,6 @@ async function recordingSession(req, role) {
   if (!/^[a-f0-9]{64}$/.test(token)) return null;
   return Session.findOne({
     tokenHash: digest(token), role, expiresAt: { $gt: new Date() },
-    // Reject legacy student sessions as well as superseded tokens.
     ...(role === 'student' ? { $expr: { $eq: ['$_id', '$userId'] } } : {}),
   });
 }
