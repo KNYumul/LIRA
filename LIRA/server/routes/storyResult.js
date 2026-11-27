@@ -19,8 +19,7 @@ router.get("/", async (req, res) => {
     }
     const storyIds = await StoryResult.find({ learnerId }).distinct("storyId");
     res.json({ storyIds });
-  } catch (error) {
-    console.error("Could not load completed stories:", error);
+  } catch {
     res.status(500).json({ message: "Could not load your completed stories." });
   }
 });
@@ -107,8 +106,7 @@ router.post("/", async (req, res) => {
       { $set: { selectedForAverage: false } }
     );
     res.status(201).json({ message: "Story test completed.", storyId: result.storyId, completedAt: result.createdAt, readingWpm: result.readingWpm });
-  } catch (error) {
-    console.error("Could not save story result:", error);
+  } catch {
     res.status(500).json({ message: "Could not save your story score." });
   }
 });
@@ -136,8 +134,7 @@ router.patch("/:id/select-for-average", async (req, res) => {
       { $set: { selectedForAverage: true } }
     );
     res.json({ message: "Score selected for the learner's average.", resultId: selectedResult._id });
-  } catch (error) {
-    console.error("Could not select story result:", error);
+  } catch {
     res.status(500).json({ message: "Could not update the score selection." });
   }
 });
@@ -164,8 +161,7 @@ router.get('/:id/recording/:segment', async (req, res) => {
     res.set('Content-Type', segment.mimeType);
     res.set('X-Content-Type-Options', 'nosniff');
     res.send(Buffer.from(segment.data));
-  } catch (error) {
-    console.error('Could not load recording:', error);
+  } catch {
     res.status(500).json({ message: 'Could not load the recording.' });
   }
 });
@@ -186,8 +182,7 @@ router.delete('/:id/recording', async (req, res) => {
     }
     await StoryResult.updateOne({ _id: result._id }, { $set: { recordingDeletedAt: new Date(), recordingSegmentCount: 0 } });
     res.json({ message: 'Recording deleted.' });
-  } catch (error) {
-    console.error('Could not delete recording:', error);
+  } catch {
     res.status(500).json({ message: 'Could not delete the recording.' });
   }
 });

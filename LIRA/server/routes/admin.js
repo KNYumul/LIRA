@@ -25,8 +25,7 @@ router.post("/bootstrap", async (req, res) => {
 
     const admin = await Admin.create({ firstName, lastName, email: normalizedEmail, passwordHash: await hashPassword(password) });
     res.status(201).json({ message: "Admin account created.", admin: publicAdmin(admin) });
-  } catch (error) {
-    console.error("Admin setup failed:", error);
+  } catch {
     res.status(500).json({ message: "Could not create the admin account." });
   }
 });
@@ -48,8 +47,7 @@ router.post("/login", async (req, res) => {
     }
     clearFailedLogins(key);
     res.json({ message: "Login successful.", admin: publicAdmin(admin), token: await issueSession(admin._id, "admin") });
-  } catch (error) {
-    console.error("Admin login failed:", error);
+  } catch {
     res.status(500).json({ message: "Could not log in." });
   }
 });

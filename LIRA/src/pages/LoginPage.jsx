@@ -302,31 +302,6 @@ function LoginPage() {
 
       // Required fields
       if (!trimmedLRN || !studentPassword) {
-        const warning = {
-          status: 400,
-          type: "VALIDATION_WARNING",
-          message:
-            "LRN and password are required.",
-          fields: {
-            lrn: !trimmedLRN
-              ? "Missing"
-              : "Provided",
-
-            password: !studentPassword
-              ? "Missing"
-              : "Provided",
-          },
-        };
-
-        console.warn(
-          "JSON Warning (Student Login):",
-          JSON.stringify(
-            warning,
-            null,
-            2
-          )
-        );
-
         setError(
           "LRN and password are required."
         );
@@ -336,24 +311,6 @@ function LoginPage() {
 
       // Exactly 12 digits
       if (!/^\d{12}$/.test(trimmedLRN)) {
-        const warning = {
-          status: 400,
-          type: "VALIDATION_WARNING",
-          message:
-            "LRN must contain exactly 12 digits.",
-          providedLength:
-            trimmedLRN.length,
-        };
-
-        console.warn(
-          "JSON Warning (Student LRN):",
-          JSON.stringify(
-            warning,
-            null,
-            2
-          )
-        );
-
         setError(
           "LRN must contain exactly 12 digits."
         );
@@ -400,21 +357,6 @@ function LoginPage() {
           return;
         }
 
-        console.log(
-          "JSON Reminder (Student Login Success):",
-          JSON.stringify(
-            {
-              status: response.status,
-              success: true,
-              message:
-                "Student login successful",
-              user: data.learner,
-            },
-            null,
-            2
-          )
-        );
-
         saveSession({
           role: "student",
           user: data.learner,
@@ -422,12 +364,7 @@ function LoginPage() {
         });
 
         navigate("/category");
-      } catch (error) {
-        console.error(
-          "Student login error:",
-          error
-        );
-
+      } catch {
         setError(
           "Unable to connect to the server."
         );
@@ -455,41 +392,6 @@ function LoginPage() {
         (!trimmedFirstName ||
           !trimmedLastName))
     ) {
-      const warning = {
-        status: 400,
-        type: "VALIDATION_WARNING",
-        message: "All fields are required.",
-
-        fields: {
-          ...(isSignUp && {
-            firstName: !trimmedFirstName
-              ? "Missing"
-              : "Provided",
-
-            lastName: !trimmedLastName
-              ? "Missing"
-              : "Provided",
-          }),
-
-          email: !userEmail
-            ? "Missing"
-            : "Provided",
-
-          password: !userPassword
-            ? "Missing"
-            : "Provided",
-        },
-      };
-
-      console.warn(
-        "JSON Warning (Teacher Portal):",
-        JSON.stringify(
-          warning,
-          null,
-          2
-        )
-      );
-
       setError(
         "All fields are required."
       );
@@ -503,22 +405,6 @@ function LoginPage() {
         trimmedFirstName.length > 50 ||
         trimmedLastName.length > 50
       ) {
-        const warning = {
-          status: 400,
-          type: "VALIDATION_WARNING",
-          message:
-            "Names must not exceed 50 characters.",
-        };
-
-        console.warn(
-          "JSON Warning (Name Length):",
-          JSON.stringify(
-            warning,
-            null,
-            2
-          )
-        );
-
         setError(
           "Names cannot exceed 50 characters."
         );
@@ -529,22 +415,6 @@ function LoginPage() {
 
     // Email length
     if (userEmail.length > 75) {
-      const warning = {
-        status: 400,
-        type: "VALIDATION_WARNING",
-        message:
-          "DepEd Email exceeds 75 characters.",
-      };
-
-      console.warn(
-        "JSON Warning (Email Length):",
-        JSON.stringify(
-          warning,
-          null,
-          2
-        )
-      );
-
       setError(
         "DepEd Email cannot exceed 75 characters."
       );
@@ -554,23 +424,6 @@ function LoginPage() {
 
     // DepEd email
     if (!depedEmailRegex.test(userEmail)) {
-      const warning = {
-        status: 400,
-        type: "VALIDATION_WARNING",
-        message:
-          "Invalid domain. Only @deped.gov.ph emails are allowed.",
-        attemptedEmail: userEmail,
-      };
-
-      console.warn(
-        "JSON Warning (Invalid Domain):",
-        JSON.stringify(
-          warning,
-          null,
-          2
-        )
-      );
-
       setError(
         isSignUp
           ? "Please use a valid DepEd account (@deped.gov.ph)."
@@ -588,22 +441,6 @@ function LoginPage() {
       isSignUp &&
       !passwordRegex.test(userPassword)
     ) {
-      const warning = {
-        status: 400,
-        type: "VALIDATION_WARNING",
-        message:
-          "Password does not meet complexity requirements.",
-      };
-
-      console.warn(
-        "JSON Warning (Weak Password):",
-        JSON.stringify(
-          warning,
-          null,
-          2
-        )
-      );
-
       setError(
         "Password must be 8-50 characters long and contain at least one uppercase letter, one number, and one special character."
       );
@@ -686,27 +523,6 @@ function LoginPage() {
         return;
       }
 
-      console.log(
-        `JSON Reminder (Teacher ${
-          isSignUp
-            ? "Signup"
-            : "Login"
-        } Success):`,
-        JSON.stringify(
-          {
-            status:
-              response.status,
-            success: true,
-            message: isSignUp
-              ? "Teacher registered successfully"
-              : "Teacher login successful",
-            user: data.teacher,
-          },
-          null,
-          2
-        )
-      );
-
       if (isSignUp) {
         setVerificationPrompt({
           email: userEmail,
@@ -734,12 +550,7 @@ function LoginPage() {
       });
 
       navigate("/teacher");
-    } catch (error) {
-      console.error(
-        "Teacher portal error:",
-        error
-      );
-
+    } catch {
       setError(
         "Unable to connect to the server."
       );

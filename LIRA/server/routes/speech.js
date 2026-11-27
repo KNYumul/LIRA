@@ -28,13 +28,11 @@ router.post("/token", async (req, res) => {
     ).finally(() => clearTimeout(timeout));
 
     if (!tokenResponse.ok) {
-      console.error("Azure Speech token request failed:", tokenResponse.status);
       return res.status(502).json({ message: "Azure Speech is temporarily unavailable." });
     }
 
     res.json({ token: await tokenResponse.text(), region });
-  } catch (error) {
-    console.error("Could not create Azure Speech token:", error.message);
+  } catch {
     res.status(502).json({ message: "Could not connect to Azure Speech." });
   }
 });

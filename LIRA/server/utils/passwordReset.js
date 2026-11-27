@@ -260,7 +260,6 @@ html: `
     });
   } catch {
     await Teacher.updateOne({ _id: teacher._id, resetTokenHash: tokenHash }, { $unset: { resetTokenHash: 1, resetExpiresAt: 1 } });
-    console.error("Password reset email delivery failed. Check SMTP and CLIENT_URL configuration.");
     return { status: 503, message: "We could not send the reset email. Please try again in 60 seconds." };
   }
   return accepted;

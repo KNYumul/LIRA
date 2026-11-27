@@ -17,8 +17,7 @@ router.post('/', async (req, res) => {
     // One response per learner; retries replace the response instead of inflating totals.
     await SurveyResponse.findOneAndUpdate({ learnerId: session.userId }, { $set: { answers } }, { upsert: true, runValidators: true });
     res.json({ message: 'Survey submitted.' });
-  } catch (error) {
-    console.error('Survey submission failed:', error);
+  } catch {
     res.status(500).json({ message: 'Could not save your survey. Please try again.' });
   }
 });
@@ -38,8 +37,7 @@ router.get('/', async (req, res) => {
       score: response.answers.reduce((total, answer, index) => total + (index % 2 === 0 ? answer - 1 : 5 - answer), 0) * 2.5,
       submittedAt: response.updatedAt,
     })));
-  } catch (error) {
-    console.error('Survey results failed:', error);
+  } catch {
     res.status(500).json({ message: 'Could not load survey results.' });
   }
 });

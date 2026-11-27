@@ -42,8 +42,7 @@ router.get("/", async (req, res) => {
       return grouped;
     }, {});
     res.json(teachers.map((teacher) => publicTeacher(teacher, sectionsByTeacher[teacher._id.toString()] || [])));
-  } catch (error) {
-    console.error("Could not load teachers:", error);
+  } catch {
     res.status(500).json({ message: "Could not load teacher accounts." });
   }
 });
@@ -85,8 +84,7 @@ router.put("/profile", async (req, res) => {
       message: "Teacher information saved.",
       teacher: publicTeacher(teacher, sections.map((section) => section.name))
     });
-  } catch (error) {
-    console.error("Teacher profile update failed:", error);
+  } catch {
     return res.status(500).json({ message: "Could not save teacher information." });
   }
 });
@@ -136,8 +134,7 @@ router.put("/change-password", async (req, res) => {
     await teacher.save();
 
     return res.json({ message: "Password changed successfully." });
-  } catch (error) {
-    console.error("Teacher password change failed:", error);
+  } catch {
     return res.status(500).json({ message: "Could not change password." });
   }
 });
@@ -166,8 +163,7 @@ router.post("/verify-password", async (req, res) => {
     }
 
     return res.json({ message: "Password verified." });
-  } catch (error) {
-    console.error("Teacher password verification failed:", error);
+  } catch {
     return res.status(500).json({ message: "Could not verify your password." });
   }
 });
@@ -304,7 +300,6 @@ router.post("/signup", verificationRateLimit, async (req, res) => {
     res.status(201).json({ ...delivery, status: undefined, accountCreated: true, emailSent: delivery.status === 200, teacher: publicTeacher(teacher) });
   } catch (error) {
     if (error.code === 11000) return res.status(409).json({ message: "A teacher account already uses this email." });
-    console.error("Teacher signup failed:", error);
     res.status(500).json({ message: "Could not create the teacher account." });
   }
 });
@@ -368,8 +363,7 @@ router.post("/login", async (req, res) => {
     clearFailedLogins(key);
     if (!teacher.active) return res.status(403).json({ code: "ACCOUNT_INACTIVE", canResend: teacher.activationPending === true, message: "Your account is inactive. An admin must activate it, or you can activate it by clicking the verification link sent to your email." });
     res.json({ message: "Login successful.", token: await issueSession(teacher._id, "teacher"), teacher: publicTeacher(teacher) });
-  } catch (error) {
-    console.error("Teacher login failed:", error);
+  } catch {
     res.status(500).json({ message: "Could not log in." });
   }
 });

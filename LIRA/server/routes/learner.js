@@ -184,8 +184,7 @@ router.post("/recommendations", async (req, res) => {
       return res.status(502).json({ message: "The AI returned invalid recommendations. Please try again." });
     }
     res.json({ recommendations: result.recommendations });
-  } catch (error) {
-    console.error("Could not generate learner recommendations:", error);
+  } catch {
     res.status(502).json({ message: "Could not generate AI recommendations. Please try again." });
   }
 });
@@ -272,7 +271,6 @@ router.post("/", async (req, res) => {
       if (fields.includes("lrnLookup") || fields.includes("lrn")) {
         return res.status(409).json({ message: "That LRN is already assigned to a learner.", code: "LRN_ALREADY_ASSIGNED" });
       }
-      console.error("Unexpected duplicate learner index:", error.keyPattern);
       return res.status(500).json({
         message: `The learner database has an outdated unique index${fields.length ? ` on ${fields.join(", ")}` : ""}. Restart the API so it can update its learner indexes, then try the import again.`,
         code: "OUTDATED_LEARNER_INDEX"
@@ -440,8 +438,7 @@ router.post("/login", async (req, res) => {
       token: await issueSession(learner._id, "student"),
       learner: { id: learner._id, lrn: learner.lrn, lastName: learner.lastName, section: learner.section }
     });
-  } catch (error) {
-    console.error(error);
+  } catch {
     res.status(500).json({ message: "Server error." });
   }
 });

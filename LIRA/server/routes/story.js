@@ -161,8 +161,7 @@ router.post("/check", async (req, res) => {
       return res.status(502).json({ message: "The AI returned invalid feedback. Please try again." });
     }
     res.json({ issues: result.issues });
-  } catch (error) {
-    console.error("Could not check story:", error);
+  } catch {
     res.status(502).json({ message: "Could not check the story. Please try again." });
   }
 });
@@ -240,7 +239,6 @@ router.post("/generate", async (req, res) => {
         ? await generateWithGemini(prompt, schema)
         : await generateWithOpenAI(prompt, schema);
     } catch (providerError) {
-      console.error(`${provider} story generation failed:`, providerError.message);
       return res.status(502).json({ message: providerError.message });
     }
     if (!text) return res.status(502).json({ message: "The AI returned an empty story." });
@@ -251,8 +249,7 @@ router.post("/generate", async (req, res) => {
       pages: generated.paragraphs.map((paragraph, index) => ({ id: index + 1, text: paragraph })),
       questions: generated.questions.map((question, index) => ({ id: index + 1, ...question }))
     });
-  } catch (error) {
-    console.error("Could not generate story:", error);
+  } catch {
     res.status(500).json({ message: "Could not generate the story. Please try again." });
   }
 });
@@ -323,7 +320,6 @@ router.post("/generate-questions", async (req, res) => {
         ? await generateWithGemini(prompt, schema)
         : await generateWithOpenAI(prompt, schema);
     } catch (providerError) {
-      console.error(`${provider} question generation failed:`, providerError.message);
       return res.status(502).json({ message: providerError.message });
     }
     if (!text) return res.status(502).json({ message: "The AI returned no questions." });
@@ -332,8 +328,7 @@ router.post("/generate-questions", async (req, res) => {
     res.json({
       questions: generated.questions.map((question, index) => ({ id: index + 1, ...question }))
     });
-  } catch (error) {
-    console.error("Could not regenerate questions:", error);
+  } catch {
     res.status(500).json({ message: "Could not regenerate the questions. Please try again." });
   }
 });
@@ -384,8 +379,7 @@ router.get("/", async (req, res) => {
       }
       return result;
     }));
-  } catch (error) {
-    console.error("Could not load stories:", error);
+  } catch {
     res.status(500).json({ message: "Could not load stories." });
   }
 });
@@ -423,8 +417,7 @@ router.post("/", async (req, res) => {
       uploadedBy: [teacher.firstName, teacher.lastName].filter(Boolean).join(" ") || teacher.email
     });
     res.status(201).json(story);
-  } catch (error) {
-    console.error("Could not create story:", error);
+  } catch {
     res.status(400).json({ message: "Could not create story." });
   }
 });
@@ -441,8 +434,7 @@ router.put("/:id", async (req, res) => {
     Object.assign(existingStory, updates);
     const story = await existingStory.save();
     res.json(story);
-  } catch (error) {
-    console.error("Could not update story:", error);
+  } catch {
     res.status(400).json({ message: "Could not update story." });
   }
 });
@@ -454,8 +446,7 @@ router.delete("/:id", async (req, res) => {
     story.deletedAt = new Date();
     await story.save();
     res.status(204).send();
-  } catch (error) {
-    console.error("Could not delete story:", error);
+  } catch {
     res.status(400).json({ message: "Could not delete story." });
   }
 });

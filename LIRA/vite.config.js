@@ -7,6 +7,15 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react(), tailwindcss()],
+    build: {
+      rolldownOptions: {
+        output: {
+          minify: mode === 'production'
+            ? { compress: { dropConsole: true, dropDebugger: true } }
+            : undefined,
+        },
+      },
+    },
     // Bundle PDF.js as a JavaScript module worker instead of a raw .mjs asset.
     worker: {
       format: 'es',

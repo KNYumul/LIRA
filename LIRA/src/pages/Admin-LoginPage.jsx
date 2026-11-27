@@ -68,39 +68,16 @@ function AdminLoginPage() {
     const password = credentials.password;
 
     if (!email || !password) {
-      const warning = {
-        status: 400,
-        type: "VALIDATION_WARNING",
-        message: "All fields are required.",
-        fields: {
-          email: !email ? "Missing" : "Provided",
-          password: !password ? "Missing" : "Provided",
-        },
-      };
-      console.warn("JSON Warning (Admin Login):", JSON.stringify(warning, null, 2));
       setError("All fields are required.");
       return;
     }
 
     if (email.length > 75) {
-      const warning = {
-        status: 400,
-        type: "VALIDATION_WARNING",
-        message: "DepEd Email exceeds 75 characters.",
-      };
-      console.warn("JSON Warning (Email Length):", JSON.stringify(warning, null, 2));
       setError("DepEd Email cannot exceed 75 characters.");
       return;
     }
 
     if (!depedEmailRegex.test(email)) {
-      const warning = {
-        status: 400,
-        type: "VALIDATION_WARNING",
-        message: "Invalid domain. Only @deped.gov.ph emails are allowed.",
-        attemptedEmail: email,
-      };
-      console.warn("JSON Warning (Invalid Domain):", JSON.stringify(warning, null, 2));
       setError("incorrect username or password");
       return;
     }
@@ -121,24 +98,9 @@ function AdminLoginPage() {
         return;
       }
 
-      console.log(
-        "JSON Reminder (Admin Login Success):",
-        JSON.stringify(
-          {
-            status: response.status,
-            success: true,
-            message: "Admin login successful",
-            user: data.admin,
-          },
-          null,
-          2
-        )
-      );
-
       saveSession({ role: "admin", user: data.admin, token: data.token });
       navigate("/admin");
-    } catch (error) {
-      console.error("Admin login error:", error);
+    } catch {
       setError("Unable to connect to the server.");
     }
   }

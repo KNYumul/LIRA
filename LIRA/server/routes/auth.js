@@ -193,8 +193,7 @@ router.get("/google/callback", async (req, res) => {
       }
     });
     res.redirect(`${clientUrl()}/login?google_auth_code=${encodeURIComponent(sessionCode)}`);
-  } catch (error) {
-    console.error("Google teacher authentication failed:", error);
+  } catch {
     redirectError(res, "Google sign-in could not be completed. Please try again.");
   }
 });

@@ -91,8 +91,7 @@ router.get("/", async (req, res) => {
     if (["easy", "medium", "hard"].includes(req.query.category)) query.category = req.query.category;
     if (["ENG", "FIL"].includes(req.query.lang)) query.lang = req.query.lang;
     res.json(await Flashcard.find(query).setOptions({ withDeleted: archived }).sort({ category: 1, order: 1, createdAt: 1 }));
-  } catch (error) {
-    console.error("Could not load flashcards:", error);
+  } catch {
     res.status(500).json({ message: "Could not load flashcards." });
   }
 });

@@ -39,14 +39,7 @@ mongoose
   .connect(process.env.MONGO_URI, { dbName: "LIRA" })
   .then(async () => {
     await require("./utils/learnerIndexes")();
-    console.log("MongoDB connected!");
-    // console.log("Database:", mongoose.connection.name);
-
     const port = process.env.PORT || 5001;
-    app.listen(port, () => {
-      console.log(`Server running on port ${port}`);
-    });
+    app.listen(port);
   })
-  .catch((error) => {
-    console.error("MongoDB connection failed:", error);
-  });
+  .catch(() => {});

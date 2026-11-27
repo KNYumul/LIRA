@@ -26,8 +26,7 @@ const learnerSchema = new mongoose.Schema({
     get: decrypt
   },
 
-  // LRN is the learner's account identifier. Birthdates are intentionally not
-  // stored or used for authentication.
+
   lrn: {
     type: String,
     trim: true,
@@ -35,11 +34,7 @@ const learnerSchema = new mongoose.Schema({
     set: encryptedLrn
   },
 
-  // A keyed one-way digest supports login and uniqueness without storing a
-  // searchable plaintext LRN.
   lrnLookup: { type: String, select: false },
-  // Marks records created after learner encryption was enabled. Legacy roster
-  // records intentionally remain untouched.
   dataEncryptionVersion: { type: Number, select: false },
 
   section: {
