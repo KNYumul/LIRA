@@ -71,12 +71,12 @@ export function matchedWordCount(reference, spoken, language = 'ENG') {
   return Math.min(expectedIndex, expected.length);
 }
 
-// Align speech to a prefix of the remaining story. Unspoken trailing words are
-// not errors; substitutions and omissions before later speech are errors.
 export function readingProgress(reference, spoken, language = 'ENG') {
   const expected = Array.isArray(reference) ? reference : readingWords(reference);
   const heard = readingWords(spoken);
   if (!expected.length || !heard.length) return { count: 0, incorrectWordIndices: [] };
+
+  
   // Normalize once per word, not once per cell of the alignment matrix.
   const expectedKeys = expected.map((word) => normalizeReadingWord(word, language));
   const heardKeys = heard.map((word) => normalizeReadingWord(word, language));
