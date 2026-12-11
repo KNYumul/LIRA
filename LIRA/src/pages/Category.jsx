@@ -239,7 +239,7 @@ export default function Category() {
                     <path d="M8 10V7a4 4 0 0 1 8 0v3" />
                   </svg>
                 </span>
-                <span id="story-mode-lock-message">Read and complete a flashcard first to unlock Story Mode.</span>
+                <span id="story-mode-lock-message" className="dash-card__lock-message">Read and complete a flashcard first to unlock Story Mode.</span>
               </div>
             )}
           </button>
