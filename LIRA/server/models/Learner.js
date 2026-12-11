@@ -21,7 +21,7 @@ const learnerSchema = new mongoose.Schema({
   lastName: {
     type: String,
     required: true,
-    trim: true,
+    trim: true, 
     set: encryptedLastName,
     get: decrypt
   },

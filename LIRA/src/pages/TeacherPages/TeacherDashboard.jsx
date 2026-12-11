@@ -1717,7 +1717,7 @@ function DeleteConfirmModal({ title = "Remove this learner?", subtitle, onCancel
 // ---------- Students page ----------
 const STUDENT_COLUMNS = "minmax(0, 1.4fr) minmax(0, 0.7fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.8fr)";
 
-function StudentRow({ s, onEdit, onDelete, onToggle, onSelectScore, onRecordingDeleted }) {
+function StudentRow({ s, onEdit, onDelete, onToggle, onSelectScore, onRecordingDeleted, onDownloadReport }) {
   const [attemptSort, setAttemptSort] = useState({ key: "completedAt", direction: "desc" });
   const sortedAttempts = useMemo(
     () => sortStoryAttempts(s.storyResults, attemptSort.key, attemptSort.direction),
@@ -1776,6 +1776,7 @@ function StudentRow({ s, onEdit, onDelete, onToggle, onSelectScore, onRecordingD
           </span>
         </div>
         <div className="flex items-center gap-3 justify-end" onClick={(e) => e.stopPropagation()}>
+          <button type="button" onClick={() => onDownloadReport(s)} title={`Download report for ${s.displayName}`} aria-label={`Download report for ${s.displayName}`}><FileText size={17} color={C.coralDark} /></button>
           <button onClick={() => onEdit(s)}><Pencil size={16} color="#000" /></button>
           <button onClick={() => onDelete(s)}><MinusCircle size={18} color="#C0504D" /></button>
           <button onClick={() => onToggle(s.id)}>
@@ -2244,7 +2245,7 @@ function Students({ students, setStudents, sections, sectionName, onSectionChang
     reader.readAsText(file);
   };
 
-  const generateAiRecommendations = async () => {
+  const generateAiRecommendations = async (learners = students) => {
     const response = await fetch(`${API_URL}/api/learners/recommendations`, {
       method: "POST",
       headers: {
@@ -2252,7 +2253,7 @@ function Students({ students, setStudents, sections, sectionName, onSectionChang
         "X-Teacher-Id": currentTeacher?.id || "",
       },
       body: JSON.stringify({
-        learners: students.map((student) => ({
+        learners: learners.map((student) => ({
           id: student.id,
           comprehension: student.accuracy,
           readingAccuracy: student.readingAccuracy,
@@ -2266,26 +2267,14 @@ function Students({ students, setStudents, sections, sectionName, onSectionChang
     return new Map(result.recommendations.map(({ id, recommendation }) => [String(id), recommendation]));
   };
 
-  const printReport = async () => {
-    if (!sectionName) {
-      await showWarning("Select a section before downloading its report.", "Section required");
-      return;
-    }
-
+  const verifyReportPassword = async (student) => {
     const confirmation = await liraAlert.fire({
       icon: "info",
       title: "Confirm report download",
-      text: `Enter your password to download the report for Section ${sectionName}.`,
+      text: `Enter your password to download ${student ? `${student.displayName}'s` : `the report for Section ${sectionName}`} report.`,
       input: "password",
       inputPlaceholder: "Your password",
-      inputAttributes: {
-        autocapitalize: "off",
-        autocorrect: "off",
-        // Do not let the browser reuse a saved login in this confirmation.
-        autocomplete: "one-time-code",
-        name: "report-verification-password",
-        "aria-label": "Password",
-      },
+      inputAttributes: { autocapitalize: "off", autocorrect: "off", autocomplete: "one-time-code", name: "report-verification-password", "aria-label": "Password" },
       showCancelButton: true,
       confirmButtonText: "Download report",
       cancelButtonText: "Cancel",
@@ -2294,14 +2283,10 @@ function Students({ students, setStudents, sections, sectionName, onSectionChang
           liraAlert.showValidationMessage("Enter your password to continue.");
           return false;
         }
-
         try {
           const response = await fetch(`${API_URL}/api/teachers/verify-password`, {
             method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "X-Teacher-Id": currentTeacher?.id || "",
-            },
+            headers: { "Content-Type": "application/json", "X-Teacher-Id": currentTeacher?.id || "" },
             body: JSON.stringify({ password }),
           });
           const data = await response.json().catch(() => ({}));
@@ -2313,8 +2298,73 @@ function Students({ students, setStudents, sections, sectionName, onSectionChang
         }
       },
     });
+    return confirmation.isConfirmed;
+  };
 
-    if (!confirmation.isConfirmed || !reportRef.current) return;
+  const printMarkup = (title, markup) => {
+    const printFrame = document.createElement("iframe");
+    printFrame.setAttribute("aria-hidden", "true");
+    printFrame.style.cssText = "position:fixed;width:0;height:0;border:0;right:0;bottom:0;";
+    printFrame.srcdoc = `<!doctype html><html><head><title>${title}</title><style>
+      @page { size: portrait; margin: 14mm; } * { box-sizing: border-box; }
+      body { margin: 0; color: #222; background: #fff; font-family: Poppins, Segoe UI, sans-serif; font-size: 12px; }
+      .student-print-report { display: block; width: 100%; } .student-report-letterhead { margin-bottom: 20px; text-align: center; }
+      .student-report-school { font-size: 18px; font-weight: 700; } .student-report-system { max-width: 680px; margin: 5px auto 12px; font-size: 10px; line-height: 1.4; }
+      .student-report-letterhead h1 { margin: 0 0 10px; font-size: 22px; } .student-report-details { display:flex; justify-content:center; gap:24px; flex-wrap:wrap; font-size:12px; }
+      h2 { font-size: 15px; margin: 22px 0 9px; } .metrics { display:grid; grid-template-columns:repeat(2, 1fr); gap:8px; } .metric { border:1px solid #bbb; border-radius:7px; padding:9px; } .metric span { display:block; color:#666; font-size:10px; } .metric strong { font-size:17px; }
+      .recommendation { border-left: 4px solid #e2938c; padding: 10px 12px; background:#fff7f4; line-height:1.5; }
+      table { width:100%; border-collapse:collapse; font-size:10px; } th, td { padding:7px; border:1px solid #999; text-align:left; vertical-align:top; } th { background:#eee; font-weight:700; print-color-adjust:exact; }
+      .heatmap-story { break-inside:avoid; margin: 12px 0; } .heatmap-story h3 { font-size:12px; margin:0 0 6px; } .heatmap-token { display:inline-block; margin:2px; padding:3px 5px; border:1.5px solid; border-radius:4px; } .heatmap-clear { color:#1f5d2d; border-color:#4e9c5d; background:#d9efd9; } .heatmap-retry { color:#9b2d22; border-color:#c54034; background:#f5c3bd; font-weight:700; text-decoration:underline; } .heatmap-none { border-color:#888; background:#eee; }
+      .legend { display:flex; gap:12px; font-size:10px; margin-bottom:8px; } .legend i { display:inline-block; width:11px; height:11px; border-radius:2px; vertical-align:-1px; margin-right:3px; }
+    </style></head><body>${markup}</body></html>`;
+    printFrame.onload = () => {
+      const printWindow = printFrame.contentWindow;
+      if (!printWindow) return;
+      const removeFrame = () => printFrame.remove();
+      printWindow.addEventListener("afterprint", removeFrame, { once: true });
+      requestAnimationFrame(() => printWindow.print());
+      window.setTimeout(removeFrame, 60000);
+    };
+    document.body.appendChild(printFrame);
+  };
+
+  const downloadStudentReport = async (student) => {
+    if (!(await verifyReportPassword(student))) return;
+    let recommendation;
+    try {
+      recommendation = (await generateAiRecommendations([student])).get(String(student.id)) || recommendationFor(student);
+    } catch (requestError) {
+      await showError(requestError.message, "AI recommendations unavailable");
+      return;
+    }
+
+    const escape = (value) => String(value ?? "--").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+    // A learner's profile uses selected attempts, but the individual heatmap
+    // should preserve every recorded word-reading observation in their history.
+    const wordStatsByStory = student.storyResults.map((result) => ({
+      title: `${result.storyTitle || "Untitled story"} — ${new Date(result.completedAt).toLocaleDateString()}`,
+      stats: result.readingWordStats || [],
+    }));
+    const wordsAssessed = wordStatsByStory.reduce((total, item) => total + item.stats.length, 0);
+    const wordsNeedingRetry = wordStatsByStory.reduce((total, item) => total + item.stats.filter((stat) => stat.retries > 0).length, 0);
+    const attempts = sortStoryAttempts(student.storyResults, "completedAt", "desc");
+    const teacherName = [currentTeacher?.firstName, currentTeacher?.lastName].filter(Boolean).join(" ") || "Unassigned";
+    const risk = riskOf(student);
+    const heatmapMarkup = wordStatsByStory.length
+      ? wordStatsByStory.map(({ title: storyTitle, stats }) => `<div class="heatmap-story"><h3>${escape(storyTitle)}</h3>${stats.length ? stats.map((stat) => `<span class="heatmap-token ${stat.retries > 0 ? "heatmap-retry" : "heatmap-clear"}" title="${stat.retries > 0 ? "Word needs pronunciation support" : "Read without recorded difficulty"}">${escape(stat.word)}</span>`).join("") : "<span class=\"heatmap-token heatmap-none\">No word-level data</span>"}</div>`).join("")
+      : "<p>No past reading attempt has word-level data yet.</p>";
+    const attemptRows = attempts.length ? attempts.map((attempt) => `<tr><td>${escape(attempt.storyTitle)}</td><td>${attempt.readingWpm ?? "--"}</td><td>${attempt.readingAccuracy == null ? "--" : `${attempt.readingAccuracy}%`}</td><td>${attempt.total ? `${attempt.score}/${attempt.total} (${attempt.percentage}%)` : "No quiz"}</td><td>${escape(new Date(attempt.completedAt).toLocaleDateString())}</td><td>${attempt.selectedForAverage ? "Selected" : "Not selected"}</td></tr>`).join("") : "<tr><td colspan=\"6\">No assessment attempts recorded.</td></tr>";
+    const markup = `<section class="student-print-report"><header class="student-report-letterhead"><div class="student-report-school">Navotas Elementary School - Central</div><div class="student-report-system">LIRA (Literacy Intelligence and Reading Assessment): A Multimodal Artificial Intelligence Framework for Early Literacy Risk Screening and Reading Comprehension Assessment Among Grade 3 Learners</div><h1>Individual Learner Reading Report</h1><div class="student-report-details"><span><strong>Learner:</strong> ${escape(student.displayName)}</span><span><strong>LRN:</strong> ${escape(student.lrn)}</span><span><strong>Section:</strong> ${escape(student.section)}</span><span><strong>Teacher:</strong> ${escape(teacherName)}</span></div></header><h2>Current Reading Profile</h2><div class="metrics"><div class="metric"><span>Reading Accuracy (word pronunciation)</span><strong>${student.readingAccuracy == null ? "--" : `${student.readingAccuracy}%`}</strong></div><div class="metric"><span>Reading Fluency</span><strong>${student.wpm == null ? "--" : `${student.wpm} WPM`}</strong></div><div class="metric"><span>Comprehension</span><strong>${student.accuracy == null ? "--" : `${student.accuracy}%`}</strong></div><div class="metric"><span>Risk Level</span><strong>${escape(riskLabel[risk])}</strong></div><div class="metric"><span>Words Assessed</span><strong>${wordsAssessed || "--"}</strong></div><div class="metric"><span>Words Needing Support</span><strong>${wordsAssessed ? `${wordsNeedingRetry} (${Math.round(wordsNeedingRetry / wordsAssessed * 100)}%)` : "--"}</strong></div></div><h2>AI Recommendation</h2><div class="recommendation">${escape(recommendation)}</div><h2>Individual Word Heatmap</h2><div class="legend"><span><i style="background:#d9efd9"></i>Read without recorded difficulty</span><span><i style="background:#f5c3bd"></i>Needs pronunciation support</span></div><p>Word-level results from every stored reading attempt, grouped by story and date. Words needing support are bold, underlined, and outlined so they remain visible in printed PDFs.</p>${heatmapMarkup}<h2>Assessment History</h2><table><thead><tr><th>Story</th><th>WPM</th><th>Reading Accuracy</th><th>Comprehension</th><th>Completed</th><th>Average</th></tr></thead><tbody>${attemptRows}</tbody></table></section>`;
+    printMarkup(`${student.displayName} Reading Report`, markup);
+  };
+
+  const printReport = async () => {
+    if (!sectionName) {
+      await showWarning("Select a section before downloading its report.", "Section required");
+      return;
+    }
+
+    if (!(await verifyReportPassword()) || !reportRef.current) return;
 
     let aiRecommendations;
     try {
@@ -2463,6 +2513,7 @@ function Students({ students, setStudents, sections, sectionName, onSectionChang
           onDelete={deleteLearner}
           onToggle={toggle}
           onSelectScore={selectScoreForAverage}
+          onDownloadReport={downloadStudentReport}
           onRecordingDeleted={(learnerId, resultId) => setStudents((previous) => previous.map((student) => student.id === learnerId
             ? { ...student, storyResults: student.storyResults.map((result) => result.id === resultId ? { ...result, recordingSegmentCount: 0 } : result) }
             : student))}
