@@ -47,7 +47,14 @@ const learnerSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: "Section",
     index: true
-  }
+  },
+  flashcardCompletedAt: { type: Date, default: null },
+  readingStartStatus: {
+    type: String,
+    enum: ["completed", "cannot_start_reading"],
+    default: null
+  },
+  readingStartStatusAt: { type: Date, default: null }
 }, { toJSON: { getters: true }, toObject: { getters: true } });
 
 learnerSchema.pre("validate", function setLrnLookup() {

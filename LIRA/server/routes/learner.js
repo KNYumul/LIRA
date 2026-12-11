@@ -203,7 +203,7 @@ router.get("/", async (req, res) => {
       ...(archived ? { deletedAt: { $ne: null } } : {})
     })
       .setOptions({ withDeleted: archived })
-      .select("lrn lastName section sectionId")
+      .select("lrn lastName section sectionId flashcardCompletedAt readingStartStatus readingStartStatusAt")
       .sort({ _id: 1 });
     learners.sort((a, b) => a.lastName.localeCompare(b.lastName));
     const learnerIds = learners.map((learner) => learner._id);

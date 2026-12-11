@@ -343,8 +343,14 @@ router.get("/", async (req, res) => {
       if (!teacher) return;
       ownerTeacherId = teacher._id;
     } else if (learnerId) {
-      const learner = await Learner.findById(learnerId).select("section sectionId");
+      const learner = await Learner.findById(learnerId).select("section sectionId flashcardCompletedAt");
       if (!learner) return res.status(401).json({ message: "Your learner account could not be verified." });
+      if (!learner.flashcardCompletedAt) {
+        return res.status(403).json({
+          code: "FLASHCARD_READING_REQUIRED",
+          message: "Complete any flashcard before opening Story Mode."
+        });
+      }
 
       const section = learner.sectionId
         ? await Section.findById(learner.sectionId).select("teacherId")

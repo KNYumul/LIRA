@@ -344,6 +344,8 @@ function learnerToStudent(learner) {
     lastName: learner.lastName,
     displayName: learner.lastName,
     section: learner.section,
+    readingStartStatus: learner.readingStartStatus || null,
+    readingStartStatusAt: learner.readingStartStatusAt || null,
     sectionArchived: learner.sectionArchived === true,
     wpm: storyResults.find((attempt) => attempt.readingWpm != null)?.readingWpm ?? null,
     accuracy,
@@ -1762,7 +1764,7 @@ function StudentRow({ s, onEdit, onDelete, onToggle, onSelectScore, onRecordingD
         }}
         onClick={() => onToggle(s.id)}
       >
-        <div className="font-semibold">{s.lastName}<div className="text-xs font-normal opacity-70">LRN: {s.lrn || "--"}</div></div>
+        <div className="font-semibold">{s.lastName}<div className="text-xs font-normal opacity-70">LRN: {s.lrn || "--"}</div>{s.readingStartStatus === "cannot_start_reading" && <div className="mt-1 text-xs font-semibold" style={{ color: "#B94B47" }}>Cannot start reading</div>}</div>
         <div className="font-semibold">{s.wpm == null ? "--" : `${s.wpm} wpm`}</div>
         <div className="font-semibold text-center tabular-nums">{s.accuracy == null ? "--" : `${s.accuracy}%`}</div>
         <div className="font-semibold text-center tabular-nums">{s.readingAccuracy == null ? "--" : `${s.readingAccuracy}%`}</div>

@@ -4,6 +4,7 @@ import "./FlashcardSession.css";
 import CompletionScreenNormal from "../components/CompletionScreenNormal";
 import FlashcardReader from "../components/FlashcardReader";
 import { getSession } from "../utils/session";
+import { liraAlert } from "../utils/alerts";
 
 const API_URL = import.meta.env.VITE_API_URL || "";
 const bgSession = "/UI_Designs/BACKGROUND/backdrop_flashcards.svg";
@@ -22,6 +23,20 @@ export default function FlashcardSession() {
   const current = cards[index];
   const label = LABELS[difficulty] || "Easy";
   const languageLabel = lang === "FIL" ? "Filipino" : "English";
+  const saveReadingOutcome = async (outcome) => {
+    const response = await fetch(`${API_URL}/api/flashcards/reading-status`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Learner-Id": getSession()?.user?.id || "" },
+      body: JSON.stringify({ outcome }),
+    });
+    if (!response.ok) throw new Error("Could not save your reading status.");
+    return response.json();
+  };
+  const handleStartTimeout = async () => {
+    try { await saveReadingOutcome("cannot_start_reading"); } catch { /* The timeout guidance still needs to be shown. */ }
+    await liraAlert.fire({ icon: "warning", title: "Let's try again later", text: "You did not read the first word within 15 seconds, so this flashcard session has been cancelled.", confirmButtonText: "Back to Flashcards" });
+    navigate(`/flashcards?lang=${lang}`);
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -55,7 +70,7 @@ export default function FlashcardSession() {
           {/* <span className="fs-card__total">
             /{cards.length}</span> */}
             </div>
-          <FlashcardReader key={`${difficulty}-${lang}-${index}-${current._id || current.id || current.content}`} text={current.content} language={lang} />
+          <FlashcardReader key={`${difficulty}-${lang}-${index}-${current._id || current.id || current.content}`} text={current.content} language={lang} onFlashcardCompleted={() => saveReadingOutcome("completed")} onStartTimeout={handleStartTimeout} />
           <div className="fs-navigation"><button type="button" disabled={index === 0} onClick={() => setIndex((value) => value - 1)}>Previous</button><button type="button" onClick={() => index === cards.length - 1 ? setFinished(true) : setIndex((value) => value + 1)}>{index === cards.length - 1 ? "Finish" : "Next"}</button></div>
         </div>
       </div>}

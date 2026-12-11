@@ -6,7 +6,7 @@ import { readingWords, normalizedWord, readingProgress } from '../utils/readingT
 
 const API_URL = import.meta.env.VITE_API_URL || '';
 
-export default function FlashcardReader({ text, language }) {
+export default function FlashcardReader({ text, language, onFlashcardCompleted, onStartTimeout }) {
   const [listening, setListening] = useState(false);
   const [speechReady, setSpeechReady] = useState(false);
   const [count, setCount] = useState(0);
@@ -16,9 +16,13 @@ export default function FlashcardReader({ text, language }) {
   const tokenRequestRef = useRef(null);
   const requestRef = useRef(0);
   const committedRef = useRef({ count: 0, incorrectWords: new Set() });
+  const firstWordTimerRef = useRef(null);
+  const firstWordReadRef = useRef(false);
   const words = useMemo(() => readingWords(text), [text]);
 
   const stop = (message = 'Microphone turned off. Tap the microphone to read again.') => {
+    window.clearTimeout(firstWordTimerRef.current);
+    firstWordTimerRef.current = null;
     requestRef.current += 1;
     tokenRequestRef.current?.abort();
     tokenRequestRef.current = null;
@@ -35,6 +39,8 @@ export default function FlashcardReader({ text, language }) {
     window.addEventListener(SESSION_END_EVENT, stopForSessionEnd);
     return () => {
       window.removeEventListener(SESSION_END_EVENT, stopForSessionEnd);
+      window.clearTimeout(firstWordTimerRef.current);
+      firstWordTimerRef.current = null;
       stop();
     };
   }, []);
@@ -59,6 +65,11 @@ export default function FlashcardReader({ text, language }) {
       if (final) committedRef.current = { count: nextCount, incorrectWords: errors };
       setCount(nextCount);
       setIncorrectWords(errors);
+      if (nextCount > 0 && !firstWordReadRef.current) {
+        firstWordReadRef.current = true;
+        window.clearTimeout(firstWordTimerRef.current);
+        firstWordTimerRef.current = null;
+      }
       return nextCount;
     };
     try {
@@ -100,9 +111,12 @@ export default function FlashcardReader({ text, language }) {
         if (event.result.text?.trim()) window.dispatchEvent(new Event('lira:student-activity'));
         if (event.result.reason !== SDK.ResultReason.RecognizedSpeech) return;
         const matched = updateReading(event.result.text || '', true);
-        if (matched >= words.length) stop(committedRef.current.incorrectWords.size
-          ? 'You finished this flashcard. Words to practice are marked in purple. Tap the microphone to try again.'
-          : 'Great job! You finished this flashcard.');
+        if (matched >= words.length) {
+          Promise.resolve(onFlashcardCompleted?.()).catch(() => {});
+          stop(committedRef.current.incorrectWords.size
+            ? 'You finished this flashcard. Words to practice are marked in purple. Tap the microphone to try again.'
+            : 'Great job! You finished this flashcard.');
+        }
       };
       recognizer.canceled = (_, event) => {
         if (recognizerRef.current !== recognizer) return;
@@ -117,6 +131,13 @@ export default function FlashcardReader({ text, language }) {
         if (recognizerRef.current === recognizer) {
           setSpeechReady(true);
           setStatus('Microphone Listening… Read the words at your own pace.');
+          firstWordReadRef.current = false;
+          window.clearTimeout(firstWordTimerRef.current);
+          firstWordTimerRef.current = window.setTimeout(() => {
+            if (recognizerRef.current !== recognizer || firstWordReadRef.current) return;
+            stop('Flashcard reading cancelled. You did not start reading in time.');
+            Promise.resolve(onStartTimeout?.()).catch(() => {});
+          }, 15000);
         }
       }, (error) => {
         if (recognizerRef.current === recognizer) stop(String(error || 'Could not start the reading helper.'));

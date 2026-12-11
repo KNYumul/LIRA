@@ -96,6 +96,40 @@ router.get("/", async (req, res) => {
   }
 });
 
+router.get("/reading-status", async (req, res) => {
+  try {
+    const learnerId = req.get("X-Learner-Id");
+    const learner = learnerId && await Learner.findById(learnerId).select("flashcardCompletedAt readingStartStatus readingStartStatusAt");
+    if (!learner) return res.status(401).json({ message: "Please sign in again to check Story Mode." });
+    res.json({ storyUnlocked: Boolean(learner.flashcardCompletedAt), readingStartStatus: learner.readingStartStatus || null, readingStartStatusAt: learner.readingStartStatusAt || null });
+  } catch {
+    res.status(500).json({ message: "Could not check your Story Mode access." });
+  }
+});
+
+router.post("/reading-status", async (req, res) => {
+  try {
+    const learnerId = req.get("X-Learner-Id");
+    const outcome = req.body?.outcome;
+    if (!learnerId || !["completed", "cannot_start_reading"].includes(outcome)) return res.status(400).json({ message: "A valid flashcard reading outcome is required." });
+    const learner = await Learner.findById(learnerId);
+    if (!learner) return res.status(401).json({ message: "Please sign in again to save your reading status." });
+    const now = new Date();
+    if (outcome === "completed") {
+      learner.flashcardCompletedAt ||= now;
+      learner.readingStartStatus = "completed";
+      learner.readingStartStatusAt = now;
+    } else if (!learner.flashcardCompletedAt) {
+      learner.readingStartStatus = "cannot_start_reading";
+      learner.readingStartStatusAt = now;
+    }
+    await learner.save();
+    res.json({ storyUnlocked: Boolean(learner.flashcardCompletedAt), readingStartStatus: learner.readingStartStatus || null });
+  } catch {
+    res.status(500).json({ message: "Could not save your reading status." });
+  }
+});
+
 router.post("/", async (req, res) => {
   try {
     const teacher = await currentTeacher(req, res);

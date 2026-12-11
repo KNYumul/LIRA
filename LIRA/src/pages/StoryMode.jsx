@@ -659,6 +659,7 @@ function StoryMode({ onExit }) {
   const [stories, setStories] = useState([]);
   const [storiesLoading, setStoriesLoading] = useState(true);
   const [storiesError, setStoriesError] = useState('');
+  const [storyLocked, setStoryLocked] = useState(false);
   const [completedStoryIds, setCompletedStoryIds] = useState(() => new Set());
   const [showCompletionSurvey, setShowCompletionSurvey] = useState(false);
   const [view, setView] = useState('selection'); // 'selection' | 'reading' | 'quiz'
@@ -774,6 +775,14 @@ function StoryMode({ onExit }) {
       try {
         const learnerId = getSession()?.user?.id;
         const headers = { 'X-Learner-Id': learnerId || '' };
+        const accessResponse = await fetch(`${API_URL}/api/flashcards/reading-status`, { headers });
+        const access = await accessResponse.json().catch(() => ({}));
+        if (!accessResponse.ok) throw new Error(access.message || 'Could not check Story Mode access.');
+        if (!access.storyUnlocked) {
+          if (!cancelled) setStoryLocked(true);
+          return;
+        }
+        if (!cancelled) setStoryLocked(false);
         const [response, completedResponse] = await Promise.all([
           fetch(`${API_URL}/api/stories`, { headers }),
           fetch(`${API_URL}/api/story-results`, { headers })
@@ -1219,8 +1228,14 @@ function StoryMode({ onExit }) {
             <span className="sm-category-pill">Class Stories ({language})</span>
 
             {storiesLoading && <p className="sm-choose-label">Loading stories…</p>}
+            {!storiesLoading && storyLocked && (
+              <div className="sm-choose-label">
+                <p>Story Mode is locked until you complete any flashcard.</p>
+                <button type="button" className="sm-lang-option is-active" onClick={() => navigate(`/flashcards?lang=${language}`)}>Go to Flashcards</button>
+              </div>
+            )}
             {storiesError && <p className="sm-choose-label" style={{ color: '#B94B47' }}>{storiesError}</p>}
-            {!storiesLoading && !storiesError && filteredStories.length === 0 && (
+            {!storiesLoading && !storyLocked && !storiesError && filteredStories.length === 0 && (
               <p className="sm-choose-label">No {language} stories have been added yet.</p>
             )}
 
@@ -1241,7 +1256,7 @@ function StoryMode({ onExit }) {
                 className={`sm-cards-track ${carouselDirection === 'next' ? 'sm-slide-from-right' : 'sm-slide-from-left'}`}
                 key={`${language}-${carouselOffset}`}
               >
-                {visibleStories.map((story) => (
+                {!storyLocked && visibleStories.map((story) => (
                   <button
                     type="button"
                     key={story.id}
