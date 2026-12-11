@@ -291,6 +291,60 @@
     0 15px 27px rgba(110, 91, 76, 0.1);
 }
 
+/* Story Mode stays visible as the learner's next activity, while the overlay
+   gently explains how to unlock it. */
+.dash-card--story.is-locked {
+  cursor: not-allowed;
+}
+
+.dash-card--story.is-locked:hover,
+.dash-card--story.is-locked:active {
+  transform: none;
+}
+
+.dash-card--story.is-locked > :not(.dash-card__lock-overlay) {
+  filter: grayscale(0.72);
+  opacity: 0.52;
+}
+
+.dash-card__lock-overlay {
+  position: absolute;
+  z-index: 10;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  padding: 2rem;
+  color: #665e5c;
+  background: rgba(255, 250, 245, 0.38);
+  font-family: "Poppins", sans-serif;
+  font-size: clamp(0.82rem, 1vw, 1.05rem);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.dash-card__lock-icon {
+  display: grid;
+  place-items: center;
+  width: 3.35rem;
+  height: 3.35rem;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 4px 12px rgba(93, 78, 71, 0.13);
+}
+
+.dash-card__lock-icon svg {
+  width: 1.65rem;
+  height: 1.65rem;
+  fill: none;
+  stroke: #a26d66;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
 
 /* =========================================================
    CARD HOVER

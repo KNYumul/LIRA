@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import Header from "../components/Header";
 import "./Category.css";
@@ -9,6 +9,7 @@ const catIcon = "/UI_Designs/ANIMALS/D_Cat.png";
 const frogMascot = "/UI_Designs/ANIMALS/G_Frog.png";
 const bgDashboard =
   "/UI_Designs/BACKGROUND/backdrop_coral_peach_sunrise.svg";
+const API_URL = import.meta.env.VITE_API_URL || "";
 
 export default function Category() {
   const navigate = useNavigate();
@@ -20,6 +21,25 @@ export default function Category() {
   const [lang, setLang] = useState(() =>
     searchParams.get("lang") === "FIL" ? "FIL" : "ENG"
   );
+  const [storyUnlocked, setStoryUnlocked] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadStoryAccess = async () => {
+      try {
+        const response = await fetch(`${API_URL}/api/flashcards/reading-status`, {
+          headers: { "X-Learner-Id": getSession()?.user?.id || "" },
+        });
+        const access = await response.json().catch(() => ({}));
+        if (!response.ok) return;
+        if (!cancelled) setStoryUnlocked(access.storyUnlocked === true);
+      } catch {
+        // Keep Story Mode locked until the server can confirm completion.
+      }
+    };
+    loadStoryAccess();
+    return () => { cancelled = true; };
+  }, []);
 
   const selectLanguage = (language) => {
     setLang(language);
@@ -140,8 +160,10 @@ export default function Category() {
           {/* ================= STORY MODE ================= */}
           <button
             type="button"
-            className="dash-card dash-card--story"
+            className={`dash-card dash-card--story${storyUnlocked ? "" : " is-locked"}`}
             onClick={() => navigate(`/story-mode?lang=${lang}`)}
+            disabled={!storyUnlocked}
+            aria-describedby={!storyUnlocked ? "story-mode-lock-message" : undefined}
           >
             {/* Background decorations */}
             <span
@@ -209,6 +231,17 @@ export default function Category() {
                 →
               </span>
             </div>
+            {!storyUnlocked && (
+              <div className="dash-card__lock-overlay">
+                <span className="dash-card__lock-icon">
+                  <svg viewBox="0 0 24 24" role="img" aria-label="Locked">
+                    <rect x="5" y="10" width="14" height="10" rx="2" />
+                    <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+                  </svg>
+                </span>
+                <span id="story-mode-lock-message">Read and complete a flashcard first to unlock Story Mode.</span>
+              </div>
+            )}
           </button>
         </div>
       </main>
