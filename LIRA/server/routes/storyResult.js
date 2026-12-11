@@ -45,12 +45,13 @@ router.post("/", async (req, res) => {
     if (readingDurationSeconds != null && (typeof readingDurationSeconds !== "number" || !Number.isFinite(readingDurationSeconds) || readingDurationSeconds < 0.001)) {
       return res.status(400).json({ message: "Reading duration must be a positive number of seconds." });
     }
-    const [learner, story] = await Promise.all([
+    const [learner, story, hasReadingAssessment] = await Promise.all([
       Learner.findById(learnerId).select("_id flashcardCompletedAt"),
-      Story.findById(storyId).select("title lang questions pages")
+      Story.findById(storyId).select("title lang questions pages"),
+      StoryResult.exists({ learnerId })
     ]);
     if (!learner) return res.status(401).json({ message: "Your learner account could not be verified." });
-    if (!learner.flashcardCompletedAt) return res.status(403).json({ message: "Complete any flashcard before completing a story." });
+    if (!learner.flashcardCompletedAt && !hasReadingAssessment) return res.status(403).json({ message: "Complete any flashcard before completing a story." });
     if (!story) return res.status(404).json({ message: "Story not found." });
     const storyWords = new Set(story.pages.flatMap((page) =>
       (String(page.text || '').match(/[\p{L}\p{N}]+(?:['\u2019-][\p{L}\p{N}]+)*/gu) || [])

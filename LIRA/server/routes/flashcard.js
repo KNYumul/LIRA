@@ -3,6 +3,7 @@ const Flashcard = require("../models/Flashcard");
 const Teacher = require("../models/Teacher");
 const Learner = require("../models/Learner");
 const Section = require("../models/Section");
+const StoryResult = require("../models/StoryResult");
 
 const router = express.Router();
 const wordCount = (value) => String(value || "").trim().split(/\s+/).filter(Boolean).length;
@@ -101,7 +102,8 @@ router.get("/reading-status", async (req, res) => {
     const learnerId = req.get("X-Learner-Id");
     const learner = learnerId && await Learner.findById(learnerId).select("flashcardCompletedAt readingStartStatus readingStartStatusAt");
     if (!learner) return res.status(401).json({ message: "Please sign in again to check Story Mode." });
-    res.json({ storyUnlocked: Boolean(learner.flashcardCompletedAt), readingStartStatus: learner.readingStartStatus || null, readingStartStatusAt: learner.readingStartStatusAt || null });
+    const hasReadingAssessment = !learner.flashcardCompletedAt && await StoryResult.exists({ learnerId: learner._id });
+    res.json({ storyUnlocked: Boolean(learner.flashcardCompletedAt || hasReadingAssessment), readingStartStatus: learner.readingStartStatus || null, readingStartStatusAt: learner.readingStartStatusAt || null });
   } catch {
     res.status(500).json({ message: "Could not check your Story Mode access." });
   }
@@ -120,11 +122,15 @@ router.post("/reading-status", async (req, res) => {
       learner.readingStartStatus = "completed";
       learner.readingStartStatusAt = now;
     } else if (!learner.flashcardCompletedAt) {
-      learner.readingStartStatus = "cannot_start_reading";
-      learner.readingStartStatusAt = now;
+      const hasReadingAssessment = await StoryResult.exists({ learnerId: learner._id });
+      if (!hasReadingAssessment) {
+        learner.readingStartStatus = "cannot_start_reading";
+        learner.readingStartStatusAt = now;
+      }
     }
     await learner.save();
-    res.json({ storyUnlocked: Boolean(learner.flashcardCompletedAt), readingStartStatus: learner.readingStartStatus || null });
+    const hasReadingAssessment = !learner.flashcardCompletedAt && await StoryResult.exists({ learnerId: learner._id });
+    res.json({ storyUnlocked: Boolean(learner.flashcardCompletedAt || hasReadingAssessment), readingStartStatus: learner.readingStartStatus || null });
   } catch {
     res.status(500).json({ message: "Could not save your reading status." });
   }

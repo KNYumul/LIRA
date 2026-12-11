@@ -3,6 +3,7 @@ const Story = require("../models/Story");
 const Teacher = require("../models/Teacher");
 const Learner = require("../models/Learner");
 const Section = require("../models/Section");
+const StoryResult = require("../models/StoryResult");
 
 const router = express.Router();
 
@@ -345,7 +346,8 @@ router.get("/", async (req, res) => {
     } else if (learnerId) {
       const learner = await Learner.findById(learnerId).select("section sectionId flashcardCompletedAt");
       if (!learner) return res.status(401).json({ message: "Your learner account could not be verified." });
-      if (!learner.flashcardCompletedAt) {
+      const hasReadingAssessment = !learner.flashcardCompletedAt && await StoryResult.exists({ learnerId: learner._id });
+      if (!learner.flashcardCompletedAt && !hasReadingAssessment) {
         return res.status(403).json({
           code: "FLASHCARD_READING_REQUIRED",
           message: "Complete any flashcard before opening Story Mode."
