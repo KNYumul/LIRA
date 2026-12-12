@@ -317,6 +317,19 @@ function averageReadingAccuracy(results) {
   return assessed.length ? Math.round(assessed.reduce((sum, result) => sum + result.readingAccuracy, 0) / assessed.length) : null;
 }
 
+const ARCHIVE_REASONS = [
+  "Problems at Home",
+  "Lack of Money",
+  "Lack of Interest in Going to School",
+  "Moving to Another School",
+  "Being Sick or Not Feeling Well",
+  "Problems with Classmates",
+  "Difficulty with Schoolwork",
+  "Lack of Parental or Guardian Support",
+  "Problems Getting to School",
+  "Other Reasons",
+];
+
 function learnerToStudent(learner) {
   const result = learner.latestStoryResult;
   const storyResults = (learner.storyResults || []).map((storyResult) => ({
@@ -344,6 +357,7 @@ function learnerToStudent(learner) {
     lastName: learner.lastName,
     displayName: learner.lastName,
     section: learner.section,
+    archiveReason: learner.archiveReason || "",
     readingStartStatus: learner.readingStartStatus || null,
     readingStartStatusAt: learner.readingStartStatusAt || null,
     sectionArchived: learner.sectionArchived === true,
@@ -1967,10 +1981,14 @@ function Students({ students, setStudents, sections, sectionName, onSectionChang
   const deleteLearner = async (student) => {
     const confirmation = await liraAlert.fire({
       icon: "warning",
-      title: "Remove this learner?",
-      text: `${student.displayName} will be removed from your class roster.`,
+      title: "Archive this learner?",
+      text: `${student.displayName} will be removed from your class roster. Choose why they are being archived.`,
+      input: "select",
+      inputOptions: Object.fromEntries(ARCHIVE_REASONS.map((reason) => [reason, reason])),
+      inputPlaceholder: "Select an archive reason",
+      inputValidator: (value) => !value && "An archive reason is required.",
       showCancelButton: true,
-      confirmButtonText: "Remove",
+      confirmButtonText: "Archive",
       cancelButtonText: "Cancel"
     });
     if (!confirmation.isConfirmed) return;
@@ -1978,13 +1996,14 @@ function Students({ students, setStudents, sections, sectionName, onSectionChang
     try {
       const response = await fetch(`${API_URL}/api/learners/${student.id}`, {
         method: "DELETE",
-        headers: { "X-Teacher-Id": currentTeacher?.id || "" },
+        headers: { "Content-Type": "application/json", "X-Teacher-Id": currentTeacher?.id || "" },
+        body: JSON.stringify({ archiveReason: confirmation.value }),
       });
       if (!response.ok) throw new Error(await apiErrorMessage(response, "Could not delete learner."));
       setStudents((prev) => prev.filter((s) => s.id !== student.id));
       await liraAlert.fire({
         icon: "success",
-        title: "The learner has been successfully deleted",
+        title: "The learner has been successfully archived",
         confirmButtonText: "OK"
       });
     } catch (requestError) {
@@ -2500,7 +2519,7 @@ function Students({ students, setStudents, sections, sectionName, onSectionChang
 
       {showArchivedSections && <div className="mt-4 grid gap-2"><div className="text-xs font-bold uppercase tracking-wide px-1" style={{ color: C.textMuted }}>Archived sections</div>{archivedSections.length ? archivedSections.map((section) => <div key={section._id} className="rounded-xl p-3 flex justify-between" style={{ background: C.cardBg, border: `1px solid ${C.cardBorder}` }}><span className="font-bold">{section.name}</span><span className="flex gap-3"><button title="Restore" aria-label="Restore section" className="text-green-700" onClick={() => archivedSectionAction(section, false)}><Undo2 size={17} /></button><button title="Delete permanently" aria-label="Permanently delete section" className="text-red-700" onClick={() => archivedSectionAction(section, true)}><Trash2 size={17} /></button></span></div>) : <span className="text-sm" style={{ color: C.textMuted }}>No archived sections.</span>}</div>}
 
-      {showArchived && <div className="mt-5 grid gap-3"><div className="text-xs font-bold uppercase tracking-wide px-1" style={{ color: C.textMuted }}>Archived learners</div>{archivedStudents.length ? archivedStudents.filter((student) => student.displayName.toLowerCase().includes(search.toLowerCase())).map((student) => <div key={student.id} className="flex items-center justify-between rounded-xl p-4" style={{ background: C.cardBg, border: `1px solid ${C.cardBorder}` }}><span><strong>{student.displayName}</strong> <span className="text-sm" style={{ color: C.textMuted }}>({student.section})</span></span><div className="flex gap-3"><button title="Restore" aria-label="Restore learner" className="text-green-700" onClick={() => archivedLearnerAction(student, false)}><Undo2 size={18} /></button><button title="Delete permanently" aria-label="Permanently delete learner" className="text-red-700" onClick={() => archivedLearnerAction(student, true)}><Trash2 size={18} /></button></div></div>) : <div className="text-center py-10 text-sm" style={{ color: C.textMuted }}>No archived learners.</div>}</div>}
+      {showArchived && <div className="mt-5 grid gap-3"><div className="text-xs font-bold uppercase tracking-wide px-1" style={{ color: C.textMuted }}>Archived learners</div>{archivedStudents.length ? archivedStudents.filter((student) => student.displayName.toLowerCase().includes(search.toLowerCase())).map((student) => <div key={student.id} className="flex items-center justify-between rounded-xl p-4" style={{ background: C.cardBg, border: `1px solid ${C.cardBorder}` }}><span className="grid gap-1"><span><strong>{student.displayName}</strong> <span className="text-sm" style={{ color: C.textMuted }}>({student.section})</span></span><span className="text-sm" style={{ color: C.textMuted }}>Archive reason: {student.archiveReason || "Not recorded"}</span></span><div className="flex gap-3"><button title="Restore" aria-label="Restore learner" className="text-green-700" onClick={() => archivedLearnerAction(student, false)}><Undo2 size={18} /></button><button title="Delete permanently" aria-label="Permanently delete learner" className="text-red-700" onClick={() => archivedLearnerAction(student, true)}><Trash2 size={18} /></button></div></div>) : <div className="text-center py-10 text-sm" style={{ color: C.textMuted }}>No archived learners.</div>}</div>}
       {!showArchived && !showArchivedSections && <>
       <div className="grid px-5 py-2 mt-5 text-xs font-semibold border border-transparent" style={{ gridTemplateColumns: STUDENT_COLUMNS, color: C.textMuted }}>
         <div>Learner</div><div>WPM</div><div className="text-center">Comprehension Score</div><div className="text-center">Reading Accuracy</div><div>Latest Test</div><div>Risk Level</div><div className="text-right">Actions</div>

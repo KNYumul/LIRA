@@ -48,6 +48,22 @@ const learnerSchema = new mongoose.Schema({
     ref: "Section",
     index: true
   },
+  archiveReason: {
+    type: String,
+    enum: [
+      "Problems at Home",
+      "Lack of Money",
+      "Lack of Interest in Going to School",
+      "Moving to Another School",
+      "Being Sick or Not Feeling Well",
+      "Problems with Classmates",
+      "Difficulty with Schoolwork",
+      "Lack of Parental or Guardian Support",
+      "Problems Getting to School",
+      "Other Reasons"
+    ],
+    default: null
+  },
   flashcardCompletedAt: { type: Date, default: null },
   readingStartStatus: {
     type: String,

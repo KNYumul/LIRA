@@ -126,6 +126,19 @@ test('editing a learner to an LRN already in use returns a clear conflict', asyn
   assert.doesNotMatch(response.data.message, /E11000|duplicate key/i);
 });
 
+test('archiving a learner requires and records an archive reason', async () => {
+  const created = await request('', { lrn: '123456789020', lastName: 'Archived', section: 'Earth' });
+  assert.equal(created.status, 201);
+
+  const missingReason = await request('/' + created.data._id, {}, 'DELETE');
+  assert.equal(missingReason.status, 400);
+
+  const archived = await request('/' + created.data._id, { archiveReason: 'Problems at Home' }, 'DELETE');
+  assert.equal(archived.status, 204);
+  const learner = await Learner.findById(created.data._id).setOptions({ withDeleted: true });
+  assert.equal(learner.archiveReason, 'Problems at Home');
+});
+
 test('permanently deleting an archived learner removes learner data and releases the LRN', async () => {
   const details = { lrn: '123456789019', lastName: 'Permanent', section: 'Earth' };
   const created = await request('', details);
@@ -143,7 +156,7 @@ test('permanently deleting an archived learner removes learner data and releases
   await SurveyResponse.create({ learnerId, answers: Array(10).fill(4) });
   await issueSession(learnerId, 'student');
 
-  assert.equal((await request('/' + learnerId, {}, 'DELETE')).status, 204);
+  assert.equal((await request('/' + learnerId, { archiveReason: 'Moving to Another School' }, 'DELETE')).status, 204);
   assert.equal((await request('/' + learnerId + '/permanent', {}, 'DELETE')).status, 204);
 
   assert.equal(await Learner.findById(learnerId).setOptions({ withDeleted: true }), null);

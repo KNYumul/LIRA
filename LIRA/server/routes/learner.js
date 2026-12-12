@@ -203,7 +203,7 @@ router.get("/", async (req, res) => {
       ...(archived ? { deletedAt: { $ne: null } } : {})
     })
       .setOptions({ withDeleted: archived })
-      .select("lrn lastName section sectionId flashcardCompletedAt readingStartStatus readingStartStatusAt")
+      .select("lrn lastName section sectionId archiveReason flashcardCompletedAt readingStartStatus readingStartStatusAt")
       .sort({ _id: 1 });
     learners.sort((a, b) => a.lastName.localeCompare(b.lastName));
     const learnerIds = learners.map((learner) => learner._id);
@@ -307,6 +307,9 @@ router.delete("/:id", async (req, res) => {
     if (!teacher) return;
     const learner = await ownedLearner(req.params.id, teacher._id);
     if (!learner) return res.status(404).json({ message: "Learner not found in your sections." });
+    const archiveReason = String(req.body?.archiveReason || "").trim();
+    if (!archiveReason) return res.status(400).json({ message: "Choose a reason for archiving this learner." });
+    learner.archiveReason = archiveReason;
     learner.deletedAt = new Date();
     await learner.save();
     res.status(204).send();
