@@ -360,6 +360,7 @@ function learnerToStudent(learner) {
     archiveReason: learner.archiveReason || "",
     readingStartStatus: learner.readingStartStatus || null,
     readingStartStatusAt: learner.readingStartStatusAt || null,
+    beginningReaderResult: learner.beginningReaderResult || null,
     sectionArchived: learner.sectionArchived === true,
     wpm: storyResults.find((attempt) => attempt.readingWpm != null)?.readingWpm ?? null,
     accuracy,
@@ -441,7 +442,19 @@ function belowGradeReadyCriteria(student) {
 // when two stronger measures agree. Build the report comment from each
 // available measure so that, for example, strong accuracy and pace do not
 // mask low comprehension.
+const beginningReaderLetters = ["m", "s", "f", "n", "l", "r", "v", "z", "w", "h"];
+
+function beginningReaderRecommendation(result) {
+  if (result.score === 0) return "Provide one-on-one support with letter names and sounds. Demonstrate a few letters at a time, check that the learner can hear the prompts, and reassess when ready. All ten letter sounds need review.";
+  if (!Array.isArray(result.answers) || result.answers.length !== beginningReaderLetters.length) return "Review letter sounds with the learner and practice identifying letters. Individual answers were not saved for this attempt.";
+  const missed = beginningReaderLetters.filter((letter, index) => result.answers[index] !== letter);
+  return missed.length ? `Practice identifying these letter sounds: ${missed.join(", ")}.` : "Continue practicing letter sounds and introduce simple word reading with teacher support.";
+}
+
 function recommendationFor(student) {
+  if (student.beginningReaderResult && student.hasReadingData === false) {
+    return `Beginning-reader check: ${student.beginningReaderResult.score}/10. ${beginningReaderRecommendation(student.beginningReaderResult)}`;
+  }
   if (student.hasReadingData === false) {
     return "Record a reading and comprehension assessment.";
   }
@@ -473,7 +486,7 @@ function recommendationFor(student) {
   }
 
   if (readingAccuracy != null && readingAccuracy < 65) {
-    return `Build word-reading accuracy (${readingAccuracy}%): practise decoding and rereading familiar passages.`;
+    return `Build word-reading accuracy (${readingAccuracy}%): practice decoding and rereading familiar passages.`;
   }
 
   if (wpm != null && wpm < 30) {
@@ -1778,7 +1791,7 @@ function StudentRow({ s, onEdit, onDelete, onToggle, onSelectScore, onRecordingD
         }}
         onClick={() => onToggle(s.id)}
       >
-        <div className="font-semibold">{s.lastName}<div className="text-xs font-normal opacity-70">LRN: {s.lrn || "--"}</div>{s.readingStartStatus === "cannot_start_reading" && <div className="mt-1 text-xs font-semibold" style={{ color: "#B94B47" }}>Cannot start reading</div>}</div>
+        <div className="font-semibold">{s.lastName}<div className="text-xs font-normal opacity-70">LRN: {s.lrn || "--"}</div>{s.readingStartStatus === "cannot_start_reading" && <div className="mt-1 text-xs font-semibold" style={{ color: "#B94B47" }}>Flashcard not started</div>}{s.beginningReaderResult?.completedAt && <div className="mt-1 text-xs font-semibold" style={{ color: "#568da9" }}>Listening result available · expand to view</div>}</div>
         <div className="font-semibold">{s.wpm == null ? "--" : `${s.wpm} wpm`}</div>
         <div className="font-semibold text-center tabular-nums">{s.accuracy == null ? "--" : `${s.accuracy}%`}</div>
         <div className="font-semibold text-center tabular-nums">{s.readingAccuracy == null ? "--" : `${s.readingAccuracy}%`}</div>
@@ -1802,6 +1815,12 @@ function StudentRow({ s, onEdit, onDelete, onToggle, onSelectScore, onRecordingD
       </div>
       {s.expanded && (
         <div className="px-5 py-4 text-sm" style={{ background: isFullRefresher ? C.warningBg : "#F7F3EA", color: "#000" }}>
+          {s.beginningReaderResult?.completedAt && <section className="mb-4 rounded-xl border p-4" style={{ background: "#fff", borderColor: "#c5e1ec" }} aria-label="Beginning-reader check result">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2"><h3 className="font-bold">Beginning-reader check</h3><span className="rounded-full px-3 py-1 font-bold" style={{ background: "#e1f1f8", color: "#3e718b" }}>{s.beginningReaderResult.score}/10</span></div>
+            <p className="text-xs mb-3" style={{ color: "#666" }}>{s.beginningReaderResult.language === "FIL" ? "Filipino" : "English"} · {new Date(s.beginningReaderResult.completedAt).toLocaleDateString()}</p>
+            <p>{beginningReaderRecommendation(s.beginningReaderResult)}</p>
+            {Array.isArray(s.beginningReaderResult.answers) && s.beginningReaderResult.answers.length === beginningReaderLetters.length && <p className="mt-2 text-xs" style={{ color: "#666" }}>Responses (target → selected): {beginningReaderLetters.map((letter, index) => `${letter} → ${s.beginningReaderResult.answers[index]}`).join(" · ")}</p>}
+          </section>}
           {!s.storyResults.length ? (
             `No story test score has been recorded for ${s.displayName} yet.`
           ) : (

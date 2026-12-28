@@ -18,6 +18,7 @@ import AdminPage from "./pages/AdminTeacherDashboard";
 import Category from "./pages/Category";
 import FlashcardDifficulty from "./pages/FlashcardDifficulty";
 import FlashcardSession from "./pages/FlashcardSession";
+import BeginningReader from "./pages/BeginningReader";
 import { clearSession, endSession, getSession } from "./utils/session";
 import StudentInactivityAlert from "./components/StudentInactivityAlert";
 import DesktopOnly from "./components/DesktopOnly";
@@ -205,6 +206,7 @@ function App() {
           <Route path="/story-mode" element={<StoryMode />} />
           <Route path="/flashcards" element={<FlashcardDifficulty />} />
           <Route path="/flashcards/:difficulty" element={<FlashcardSession />} />
+          <Route path="/beginning-reader" element={<BeginningReader />} />
         </Route>
         <Route path="/teacher" element={<DesktopOnly><ProtectedRoute role="teacher"><TeacherDashboardPage /></ProtectedRoute></DesktopOnly>} />
         <Route path="/admin" element={<DesktopOnly><ProtectedRoute role="admin"><AdminPage /></ProtectedRoute></DesktopOnly>} />

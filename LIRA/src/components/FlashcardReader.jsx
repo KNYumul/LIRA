@@ -137,7 +137,7 @@ export default function FlashcardReader({ text, language, onFlashcardCompleted, 
             if (recognizerRef.current !== recognizer || firstWordReadRef.current) return;
             stop('Flashcard reading cancelled. You did not start reading in time.');
             Promise.resolve(onStartTimeout?.()).catch(() => {});
-          }, 15000);
+          }, 5000);
         }
       }, (error) => {
         if (recognizerRef.current === recognizer) stop(String(error || 'Could not start the reading helper.'));

@@ -9,6 +9,23 @@ const { lrnLookup } = require("../utils/learnerEncryption");
 
 const { issueSession, revokeUserSessions } = require("../utils/recordingSession");
 const router = express.Router();
+const { recordingSession } = require("../utils/recordingSession");
+
+router.post("/beginning-reader", async (req, res) => {
+  try {
+    const session = await recordingSession(req, "student");
+    const learnerId = req.get("X-Learner-Id");
+    if (!session || String(session.userId) !== learnerId) return res.status(401).json({ message: "Your learner account could not be verified." });
+    const { language, answers } = req.body;
+    const correct = ["m", "s", "f", "n", "l", "r", "v", "z", "w", "h"];
+    if (!["ENG", "FIL"].includes(language) || !Array.isArray(answers) || answers.length !== correct.length || answers.some(a => typeof a !== "string" || a.length !== 1)) return res.status(400).json({ message: "Invalid assessment answers." });
+    const score = correct.filter((value, index) => answers[index] === value).length;
+    const result = { language, score, answers, completedAt: new Date() };
+    const learner = await Learner.findByIdAndUpdate(learnerId, { beginningReaderResult: result }, { runValidators: true });
+    if (!learner) return res.status(404).json({ message: "Learner not found." });
+    res.json(result);
+  } catch { res.status(500).json({ message: "Could not save the listening activity." }); }
+});
 
 function responseText(response) {
   if (typeof response.output_text === "string") return response.output_text;
@@ -203,7 +220,7 @@ router.get("/", async (req, res) => {
       ...(archived ? { deletedAt: { $ne: null } } : {})
     })
       .setOptions({ withDeleted: archived })
-      .select("lrn lastName section sectionId archiveReason flashcardCompletedAt readingStartStatus readingStartStatusAt")
+      .select("lrn lastName section sectionId archiveReason flashcardCompletedAt readingStartStatus readingStartStatusAt beginningReaderResult")
       .sort({ _id: 1 });
     learners.sort((a, b) => a.lastName.localeCompare(b.lastName));
     const learnerIds = learners.map((learner) => learner._id);

@@ -70,7 +70,13 @@ const learnerSchema = new mongoose.Schema({
     enum: ["completed", "cannot_start_reading"],
     default: null
   },
-  readingStartStatusAt: { type: Date, default: null }
+  readingStartStatusAt: { type: Date, default: null },
+  beginningReaderResult: {
+    language: { type: String, enum: ["ENG", "FIL"] },
+    score: { type: Number, min: 0, max: 10 },
+    answers: { type: [String], default: undefined },
+    completedAt: Date
+  }
 }, { toJSON: { getters: true }, toObject: { getters: true } });
 
 learnerSchema.pre("validate", function setLrnLookup() {

@@ -34,8 +34,8 @@ export default function FlashcardSession() {
   };
   const handleStartTimeout = async () => {
     try { await saveReadingOutcome("cannot_start_reading"); } catch { /* The timeout guidance still needs to be shown. */ }
-    await liraAlert.fire({ icon: "warning", title: "Let's try again later", text: "You did not read the first word within 15 seconds, so this flashcard session has been cancelled.", confirmButtonText: "Back to Flashcards" });
-    navigate(`/flashcards?lang=${lang}`);
+    const choice = await liraAlert.fire({ icon: "info", title: "Let's try another activity", text: "We didn't hear you start reading. Try the flashcard again or try a short listening activity.", showCancelButton: true, confirmButtonText: "Start listening activity", cancelButtonText: "Try again", allowOutsideClick: false });
+    if (choice.isConfirmed) navigate(`/beginning-reader?lang=${lang}`);
   };
 
   useEffect(() => {
