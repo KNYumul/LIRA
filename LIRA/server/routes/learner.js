@@ -11,16 +11,18 @@ const { issueSession, revokeUserSessions } = require("../utils/recordingSession"
 const router = express.Router();
 const { recordingSession } = require("../utils/recordingSession");
 
-router.post("/beginning-reader", async (req, res) => {
+router.post(["/beginning-reader", "/beginning-reader/v2"], async (req, res) => {
   try {
     const session = await recordingSession(req, "student");
     const learnerId = req.get("X-Learner-Id");
     if (!session || String(session.userId) !== learnerId) return res.status(401).json({ message: "Your learner account could not be verified." });
     const { language, answers } = req.body;
-    const correct = ["m", "s", "f", "n", "l", "r", "v", "z", "w", "h"];
+    const version = req.body.version == null ? 1 : req.body.version;
+    if (![1, 2].includes(version)) return res.status(400).json({ message: "Invalid assessment version." });
+    const correct = version === 2 ? ["m", "s", "f", "n", "l", "a", "e", "i", "o", "u"] : ["m", "s", "f", "n", "l", "r", "v", "z", "w", "h"];
     if (!["ENG", "FIL"].includes(language) || !Array.isArray(answers) || answers.length !== correct.length || answers.some(a => typeof a !== "string" || a.length !== 1)) return res.status(400).json({ message: "Invalid assessment answers." });
     const score = correct.filter((value, index) => answers[index] === value).length;
-    const result = { language, score, answers, completedAt: new Date() };
+    const result = { language, score, answers, version, completedAt: new Date() };
     const learner = await Learner.findByIdAndUpdate(learnerId, { beginningReaderResult: result }, { runValidators: true });
     if (!learner) return res.status(404).json({ message: "Learner not found." });
     res.json(result);

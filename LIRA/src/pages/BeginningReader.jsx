@@ -12,6 +12,11 @@ const items = [
   ["w", "w", ["h", "s", "w", "m"]], ["h", "h", ["w", "h", "n", "f"]]
 ];
 const API = import.meta.env.VITE_API_URL || "";
+const vowels = {
+  a: { ENG: "æ", FIL: "a" }, e: { ENG: "ɛ", FIL: "ɛ" },
+  i: { ENG: "ɪ", FIL: "i" }, o: { ENG: "ɑ", FIL: "o" },
+  u: { ENG: "ʌ", FIL: "u" },
+};
 
 function shuffle(values) {
   const shuffled = [...values];
@@ -27,7 +32,7 @@ export default function BeginningReader() {
   const [params] = useSearchParams();
   const language = params.get("lang") === "FIL" ? "FIL" : "ENG";
   const [answers, setAnswers] = useState([]);
-  const [questions] = useState(() => shuffle(items.map(([letter, sound, choices]) => [letter, sound, shuffle(choices)])));
+  const [questions] = useState(() => shuffle(items.map(([letter, sound, choices]) => [letter, sound, shuffle(choices), typeof sound === "string" ? Object.keys(vowels)[Math.floor(Math.random() * 5)] : null])));
   const [playing, setPlaying] = useState(false);
   const [heard, setHeard] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -53,7 +58,8 @@ export default function BeginningReader() {
       synthesizer = new SDK.SpeechSynthesizer(config, null);
       const voice = language === "FIL" ? "fil-PH-BlessicaNeural" : "en-US-JennyNeural";
       const locale = language === "FIL" ? "fil-PH" : "en-US";
-      const sound = `<phoneme alphabet="ipa" ph="${item[1]}">${item[0]}</phoneme>`;
+      const phoneme = typeof item[1] === "string" ? item[1] + vowels[item[3]][language] : item[1][language];
+      const sound = `<phoneme alphabet="ipa" ph="${phoneme}">${item[0]}${item[3] || ""}</phoneme>`;
       const ssml = `<speak version="1.0" xml:lang="${locale}"><voice name="${voice}"><prosody rate="0.5" volume="x-loud">${sound}</prosody></voice></speak>`;
       const output = await new Promise((resolve, reject) => synthesizer.speakSsmlAsync(ssml, value => value.reason === SDK.ResultReason.SynthesizingAudioCompleted ? resolve(value) : reject(new Error("Could not play the sound. Please try again.")), reject));
       const decoded = await audio.decodeAudioData(output.audioData.slice(0));
@@ -81,8 +87,8 @@ export default function BeginningReader() {
       const session = getSession();
       const answersByLetter = new Map(questions.map(([letter], index) => [letter, next[index]]));
       const orderedAnswers = items.map(([letter]) => answersByLetter.get(letter));
-      const response = await fetch(`${API}/api/learners/beginning-reader`, { method: "POST", headers: { "Content-Type": "application/json", "X-Learner-Id": session?.user?.id || "", Authorization: `Bearer ${session?.token || ""}` }, body: JSON.stringify({ language, answers: orderedAnswers }) });
-      const data = await response.json();
+      const response = await fetch(`${API}/api/learners/beginning-reader/v2`, { method: "POST", headers: { "Content-Type": "application/json", "X-Learner-Id": session?.user?.id || "", Authorization: `Bearer ${session?.token || ""}` }, body: JSON.stringify({ language, answers: orderedAnswers, version: 1 }) });
+      const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.message || "Could not save your result.");
       setResult(data);
     } catch (e) { setError(e.message || "Could not save your result. Please try again."); }
@@ -94,7 +100,7 @@ export default function BeginningReader() {
       <div className="beginning-reader__top"><span className="beginning-reader__badge">{language === "FIL" ? "PAGSASANAY SA PAKIKINIG" : "LISTENING ACTIVITY"}</span><span className="beginning-reader__count">{answers.length + 1} / {items.length}</span></div>
       <div className="beginning-reader__progress" aria-label={`Question ${answers.length + 1} of ${items.length}`}><div style={{ width: `${(answers.length / items.length) * 100}%` }} /></div>
       <h1>{language === "FIL" ? "Pakinggan at piliin" : "Listen and choose"}</h1>
-      <p className="beginning-reader__instruction">{language === "FIL" ? "Pakinggan ang tunog. Piliin ang letra." : "Listen to the sound. Choose the letter."}</p>
+      <p className="beginning-reader__instruction">{language === "FIL" ? "Pakinggan ang tunog. Piliin ang unang letra." : "Listen to the sound. Choose the first letter."}</p>
       <button className="beginning-reader__play" onClick={play} disabled={playing || saving}>{playing ? "Playing…" : heard ? "Play sound again" : "Play sound"}</button>
       <div className="beginning-reader__choices">{item[2].map(letter => <button key={letter} onClick={() => choose(letter)} disabled={!heard || playing || saving}>{letter}</button>)}</div>
       {error && <p role="alert">{error}</p>}

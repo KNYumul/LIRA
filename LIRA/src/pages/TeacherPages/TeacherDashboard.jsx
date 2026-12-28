@@ -442,12 +442,15 @@ function belowGradeReadyCriteria(student) {
 // when two stronger measures agree. Build the report comment from each
 // available measure so that, for example, strong accuracy and pace do not
 // mask low comprehension.
-const beginningReaderLetters = ["m", "s", "f", "n", "l", "r", "v", "z", "w", "h"];
+const beginningReaderLetters = (result) => result.version === 2
+  ? ["m", "s", "f", "n", "l", "a", "e", "i", "o", "u"]
+  : ["m", "s", "f", "n", "l", "r", "v", "z", "w", "h"];
 
 function beginningReaderRecommendation(result) {
   if (result.score === 0) return "Provide one-on-one support with letter names and sounds. Demonstrate a few letters at a time, check that the learner can hear the prompts, and reassess when ready. All ten letter sounds need review.";
-  if (!Array.isArray(result.answers) || result.answers.length !== beginningReaderLetters.length) return "Review letter sounds with the learner and practice identifying letters. Individual answers were not saved for this attempt.";
-  const missed = beginningReaderLetters.filter((letter, index) => result.answers[index] !== letter);
+  const letters = beginningReaderLetters(result);
+  if (!Array.isArray(result.answers) || result.answers.length !== letters.length) return "Review letter sounds with the learner and practice identifying letters. Individual answers were not saved for this attempt.";
+  const missed = letters.filter((letter, index) => result.answers[index] !== letter);
   return missed.length ? `Practice identifying these letter sounds: ${missed.join(", ")}.` : "Continue practicing letter sounds and introduce simple word reading with teacher support.";
 }
 
@@ -1819,7 +1822,7 @@ function StudentRow({ s, onEdit, onDelete, onToggle, onSelectScore, onRecordingD
             <div className="flex flex-wrap items-center justify-between gap-2 mb-2"><h3 className="font-bold">Beginning-reader check</h3><span className="rounded-full px-3 py-1 font-bold" style={{ background: "#e1f1f8", color: "#3e718b" }}>{s.beginningReaderResult.score}/10</span></div>
             <p className="text-xs mb-3" style={{ color: "#666" }}>{s.beginningReaderResult.language === "FIL" ? "Filipino" : "English"} · {new Date(s.beginningReaderResult.completedAt).toLocaleDateString()}</p>
             <p>{beginningReaderRecommendation(s.beginningReaderResult)}</p>
-            {Array.isArray(s.beginningReaderResult.answers) && s.beginningReaderResult.answers.length === beginningReaderLetters.length && <p className="mt-2 text-xs" style={{ color: "#666" }}>Responses (target → selected): {beginningReaderLetters.map((letter, index) => `${letter} → ${s.beginningReaderResult.answers[index]}`).join(" · ")}</p>}
+            {Array.isArray(s.beginningReaderResult.answers) && s.beginningReaderResult.answers.length === beginningReaderLetters(s.beginningReaderResult).length && <p className="mt-2 text-xs" style={{ color: "#666" }}>Responses (target → selected): {beginningReaderLetters(s.beginningReaderResult).map((letter, index) => `${letter} → ${s.beginningReaderResult.answers[index]}`).join(" · ")}</p>}
           </section>}
           {!s.storyResults.length ? (
             `No story test score has been recorded for ${s.displayName} yet.`

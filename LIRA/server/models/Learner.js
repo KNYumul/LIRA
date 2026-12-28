@@ -74,6 +74,7 @@ const learnerSchema = new mongoose.Schema({
   beginningReaderResult: {
     language: { type: String, enum: ["ENG", "FIL"] },
     score: { type: Number, min: 0, max: 10 },
+    version: { type: Number, enum: [1, 2] },
     answers: { type: [String], default: undefined },
     completedAt: Date
   }
